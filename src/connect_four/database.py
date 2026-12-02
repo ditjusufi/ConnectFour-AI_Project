@@ -17,13 +17,33 @@ SCHEMA_PATH = DATA_DIR / "schema.sql"
 EXPORT_DIR = DATA_DIR / "exports"
 RAW_DIR = DATA_DIR / "raw"
 
+FIRST_EXTRA_GAME_ID = 1001  # ids 1-1000 are kept for the baseline games
+
+# Columns added in Week 3. A database made with the Week 2 schema gets them automatically.
+WEEK3_COLUMNS = [
+    ("games", "source", "TEXT NOT NULL DEFAULT 'baseline' "
+                        "CHECK (source IN ('baseline', 'match', 'human'))"),
+    ("games", "ai_depth", "INTEGER CHECK (ai_depth IS NULL OR ai_depth >= 1)"),
+    ("moves", "move_time_ms", "REAL CHECK (move_time_ms IS NULL OR move_time_ms >= 0)"),
+]
+
 
 def connect(db_path=DB_PATH):
     """Open a connection to the database with foreign keys switched on."""
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row  # rows can be read like dictionaries: row["winner"]
     conn.execute("PRAGMA foreign_keys = ON;")
+    add_missing_columns(conn)
     return conn
+
+
+def add_missing_columns(conn):
+    """Add the Week 3 columns to existing tables that do not have them yet."""
+    for table, column, definition in WEEK3_COLUMNS:
+        existing = [row[1] for row in conn.execute(f"PRAGMA table_info({table})")]
+        if existing and column not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+    conn.commit()
 
 
 def create_database(db_path=DB_PATH, reset=False):
@@ -43,34 +63,38 @@ def create_database(db_path=DB_PATH, reset=False):
     return conn
 
 
-def reset_game_tables(conn):
-    """Delete and recreate only the games and moves tables.
+def delete_games(conn, source):
+    """Delete all games of one source ('baseline', 'match' or 'human') and their moves.
 
-    uci_positions is not touched, so the UCI data stays in the database.
-    moves is dropped first because it has a foreign key to games.
+    The moves go too, because moves.game_id has ON DELETE CASCADE.
+    The other sources and the uci_positions table are not touched.
     """
-    conn.execute("DROP TABLE IF EXISTS moves;")
-    conn.execute("DROP TABLE IF EXISTS games;")
-    # The schema uses CREATE TABLE IF NOT EXISTS, so only the dropped tables are created again.
-    conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+    conn.execute("DELETE FROM games WHERE source = ?", (source,))
     conn.commit()
 
 
+def next_game_id(conn):
+    """Return a free game_id for a match or human game (1001 or higher)."""
+    highest = conn.execute("SELECT MAX(game_id) FROM games").fetchone()[0] or 0
+    return max(highest + 1, FIRST_EXTRA_GAME_ID)
+
+
 def insert_game(conn, player1_type, player2_type, starting_player, winner, num_moves, seed,
-                game_id=None, created_at=None):
+                game_id=None, created_at=None, source="baseline", ai_depth=None):
     """Insert one game and return its game_id."""
     if created_at is None:
         created_at = datetime.now().isoformat(timespec="seconds")
     cursor = conn.execute(
         """INSERT INTO games (game_id, player1_type, player2_type, starting_player,
-                              winner, num_moves, seed, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-        (game_id, player1_type, player2_type, starting_player, winner, num_moves, seed, created_at),
+                              winner, num_moves, seed, created_at, source, ai_depth)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (game_id, player1_type, player2_type, starting_player, winner, num_moves, seed,
+         created_at, source, ai_depth),
     )
     return cursor.lastrowid
 
 
-def insert_move(conn, game_id, move_number, player, column_played, row_landed):
+def insert_move(conn, game_id, move_number, player, column_played, row_landed, move_time_ms=None):
     """Insert one move. Returns True if it was saved, False if it was rejected.
 
     A duplicate move (same game_id and move_number) or any value that breaks
@@ -78,9 +102,10 @@ def insert_move(conn, game_id, move_number, player, column_played, row_landed):
     """
     try:
         conn.execute(
-            """INSERT INTO moves (game_id, move_number, player, column_played, row_landed)
-               VALUES (?, ?, ?, ?, ?)""",
-            (game_id, move_number, player, column_played, row_landed),
+            """INSERT INTO moves (game_id, move_number, player, column_played, row_landed,
+                                  move_time_ms)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (game_id, move_number, player, column_played, row_landed, move_time_ms),
         )
         return True
     except sqlite3.IntegrityError as error:
@@ -107,9 +132,13 @@ def count_rows(conn, table):
     return conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
 
 
-def get_games(conn):
-    """Return all games, ordered by game_id."""
-    return conn.execute("SELECT * FROM games ORDER BY game_id").fetchall()
+def get_games(conn, source=None):
+    """Return all games (or only one source), ordered by game_id."""
+    if source is None:
+        return conn.execute("SELECT * FROM games ORDER BY game_id").fetchall()
+    return conn.execute(
+        "SELECT * FROM games WHERE source = ? ORDER BY game_id", (source,)
+    ).fetchall()
 
 
 def get_game(conn, game_id):
@@ -124,12 +153,22 @@ def get_moves(conn, game_id):
     ).fetchall()
 
 
-def export_table_to_csv(conn, table, csv_path):
-    """Save a whole table to a CSV file. Returns the number of rows written."""
+def export_table_to_csv(conn, table, csv_path, source=None):
+    """Save a table to a CSV file. Returns the number of rows written.
+
+    With source (games and moves only), only the rows of that kind of game are saved.
+    """
     if table not in ("games", "moves", "uci_positions"):
         raise ValueError(f"Unknown table: {table}")
+    query, params = f"SELECT * FROM {table}", ()
+    if source is not None and table == "games":
+        query, params = "SELECT * FROM games WHERE source = ? ORDER BY game_id", (source,)
+    elif source is not None and table == "moves":
+        query = ("SELECT * FROM moves WHERE game_id IN (SELECT game_id FROM games WHERE source = ?) "
+                 "ORDER BY game_id, move_number")
+        params = (source,)
     csv_path = Path(csv_path)
     csv_path.parent.mkdir(parents=True, exist_ok=True)
-    df = pd.read_sql_query(f"SELECT * FROM {table}", conn)
+    df = pd.read_sql_query(query, conn, params=params)
     df.to_csv(csv_path, index=False)
     return len(df)

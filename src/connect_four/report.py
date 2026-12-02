@@ -54,7 +54,7 @@ def compute_summary(conn):
 
     Returns None if there are no games, so we never divide by zero.
     """
-    games = database.get_games(conn)
+    games = database.get_games(conn, source="baseline")
     if len(games) == 0:
         return None
     rows = [summarize_group("All games", games)]

@@ -5,8 +5,8 @@
 - Player 1 (disc 1, X) is always RulePlayer, player 2 (disc 2, O) is always RandomPlayer.
 - Games 1-100: RulePlayer starts. Games 101-200: RandomPlayer starts.
 - Game number i uses seed BASE_SEED + i, so every run creates the same 200 games.
-- The games and moves tables are deleted and created again, so there is never duplicate
-  data. The uci_positions table is kept as it is.
+- The old baseline games (source = 'baseline') and their moves are deleted first, so there
+  is never duplicate data. Week 3 match/human games and uci_positions are kept as they are.
 """
 
 from pathlib import Path
@@ -43,12 +43,12 @@ def play_game(player1, player2, starting_player):
 
 def generate_games(db_path=database.DB_PATH, base_seed=BASE_SEED,
                    games_per_starter=GAMES_PER_STARTER, export_dir=database.EXPORT_DIR):
-    """Recreate the games and moves tables and fill them with the synthetic games.
+    """Delete the old baseline games and create the synthetic games again.
 
     Returns the number of games created.
     """
     conn = database.create_database(db_path)  # creates the file and tables if missing
-    database.reset_game_tables(conn)
+    database.delete_games(conn, "baseline")
     total_games = 2 * games_per_starter
     for game_id in range(1, total_games + 1):
         seed = base_seed + game_id
@@ -65,8 +65,8 @@ def generate_games(db_path=database.DB_PATH, base_seed=BASE_SEED,
 
     if export_dir is not None:
         export_dir = Path(export_dir)
-        database.export_table_to_csv(conn, "games", export_dir / "games.csv")
-        database.export_table_to_csv(conn, "moves", export_dir / "moves.csv")
+        database.export_table_to_csv(conn, "games", export_dir / "games.csv", source="baseline")
+        database.export_table_to_csv(conn, "moves", export_dir / "moves.csv", source="baseline")
     conn.close()
     return total_games
 
@@ -74,9 +74,12 @@ def generate_games(db_path=database.DB_PATH, base_seed=BASE_SEED,
 def main():
     total = generate_games()
     conn = database.connect()
-    print(f"Tables games and moves recreated in: {database.DB_PATH}")
-    print(f"Games saved: {database.count_rows(conn, 'games')} (expected {total})")
-    print(f"Moves saved: {database.count_rows(conn, 'moves')}")
+    baseline = database.get_games(conn, source="baseline")
+    print(f"Baseline games recreated in: {database.DB_PATH}")
+    print(f"Baseline games saved: {len(baseline)} (expected {total})")
+    print(f"Baseline moves saved: {sum(game['num_moves'] for game in baseline)}")
+    print(f"Other games kept (Week 3 matches and human games): "
+          f"{database.count_rows(conn, 'games') - len(baseline)}")
     print(f"uci_positions kept unchanged: {database.count_rows(conn, 'uci_positions')} rows")
     print(f"Exported: {database.EXPORT_DIR / 'games.csv'}")
     print(f"Exported: {database.EXPORT_DIR / 'moves.csv'}")

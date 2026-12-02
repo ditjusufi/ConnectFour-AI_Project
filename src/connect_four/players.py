@@ -7,6 +7,7 @@ where `player` is the number (1 or 2) of the disc this player is using.
 
 import random
 
+from .ai import DEFAULT_DEPTH, MinimaxPlayer
 from .board import check_winner, copy_board, drop_piece, legal_moves
 
 
@@ -72,10 +73,12 @@ class RulePlayer:
         return self.rng.choice(moves)
 
 
-def make_player(player_type, seed=None):
-    """Create a player from its name ("RandomPlayer" or "RulePlayer")."""
+def make_player(player_type, seed=None, depth=DEFAULT_DEPTH):
+    """Create a player from its name ("RandomPlayer", "RulePlayer" or "MinimaxPlayer")."""
     if player_type == "RandomPlayer":
         return RandomPlayer(seed)
     if player_type == "RulePlayer":
         return RulePlayer(seed)
+    if player_type == "MinimaxPlayer":
+        return MinimaxPlayer(depth)
     raise ValueError(f"Unknown player type: {player_type!r}")

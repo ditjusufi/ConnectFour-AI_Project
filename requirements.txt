@@ -2,3 +2,4 @@
 pandas==3.1.1    # data cleaning and CSV export
 pytest==9.2.0    # tests
 unlzw3==0.2.3    # decompress the original UCI file connect-4.data.Z
+pygame-ce==2.5.8 # game window (import pygame); the original "pygame" has no wheel for Python 3.14

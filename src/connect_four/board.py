@@ -56,8 +56,8 @@ def drop_piece(board, col, player):
     raise ValueError(f"Column {col} is full.")
 
 
-def check_winner(board):
-    """Return 1 or 2 if that player has four in a row, otherwise 0.
+def winning_cells(board):
+    """Return the four (row, col) cells of a four in a row, or [] if there is none.
 
     Checks horizontal, vertical and both diagonal directions.
     """
@@ -79,9 +79,19 @@ def check_winner(board):
                 # Skip if four cells in this direction would go off the board.
                 if not (0 <= end_row < ROWS and 0 <= end_col < COLS):
                     continue
-                if all(board[row + i * d_row][col + i * d_col] == player for i in range(4)):
-                    return player
-    return 0
+                cells = [(row + i * d_row, col + i * d_col) for i in range(4)]
+                if all(board[r][c] == player for r, c in cells):
+                    return cells
+    return []
+
+
+def check_winner(board):
+    """Return 1 or 2 if that player has four in a row, otherwise 0."""
+    cells = winning_cells(board)
+    if not cells:
+        return 0
+    row, col = cells[0]
+    return board[row][col]
 
 
 def is_full(board):
@@ -92,6 +102,33 @@ def is_full(board):
 def is_draw(board):
     """True if the board is full and nobody has won."""
     return is_full(board) and check_winner(board) == 0
+
+
+def is_game_over(board):
+    """True if someone has won or the board is full."""
+    return check_winner(board) != 0 or is_full(board)
+
+
+def validate_move(board, column):
+    """Check a column chosen by a user or a player, numbered 1-7 as on screen.
+
+    Returns (column index 0-6, None) if the move is allowed,
+    or (None, error message) if it is not.
+    """
+    if is_game_over(board):
+        return None, "The game is already over."
+    if column is None or str(column).strip() == "":
+        return None, "Please enter a column number from 1 to 7."
+    text = str(column).strip()
+    try:
+        number = int(text)
+    except ValueError:
+        return None, f"'{text}' is not a number. Please enter a number from 1 to 7."
+    if not 1 <= number <= COLS:
+        return None, f"Column {number} is outside the board. Please choose a column from 1 to 7."
+    if board[0][number - 1] != EMPTY:
+        return None, f"Column {number} is full. Please choose another column."
+    return number - 1, None
 
 
 def board_to_string(board):

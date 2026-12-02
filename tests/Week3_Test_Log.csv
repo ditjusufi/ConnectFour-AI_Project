@@ -1,0 +1,24 @@
+test_id,category,description,input,expected_result,actual_result,status,date
+N01,Normal,AI plays its winning move,Player 1 has 3 stacked discs in column index 0,0,0,PASS,2026-12-02
+N02,Normal,AI blocks opponent's three in a row,Player 2 has 3 stacked discs in column index 6,6,6,PASS,2026-12-02
+N03,Normal,AI plays the centre on an empty board,Empty board,3,3,PASS,2026-12-02
+N04,Normal,AI always returns a legal column,30 seeded random positions,"positions=30, illegal=0","positions=30, illegal=0",PASS,2026-12-02
+N05,Normal,Full game AI vs RandomPlayer ends with a valid result,MinimaxPlayer(4) vs RandomPlayer(seed=1),"valid_result=True, illegal=0","valid_result=True, illegal=0",PASS,2026-12-02
+N06,Normal,Same board always gives the same AI move,Same position asked 3 times,same_move=True,same_move=True,PASS,2026-12-02
+N07,Normal,Finished AI game is saved with ai_depth; human moves have no time,Human vs AI game saved to temp DB,"warning=None, source=human, ai_depth=4, human_times={None}","warning=None, source=human, ai_depth=4, human_times={None}",PASS,2026-12-02
+N08,Normal,run_matches saves 4 games per match-up without illegal moves,"run_all(depth=2, games_per_starter=2)","match_games=8, illegal_lines_ok=True","match_games=8, illegal_lines_ok=True",PASS,2026-12-02
+I01,Invalid,Letter instead of a number is rejected,'a','a' is not a number. Please enter a number from 1 to 7.,'a' is not a number. Please enter a number from 1 to 7.,PASS,2026-12-02
+I02,Invalid,Empty input is rejected,'',Please enter a column number from 1 to 7.,Please enter a column number from 1 to 7.,PASS,2026-12-02
+I03,Invalid,No value (None) is rejected,None,Please enter a column number from 1 to 7.,Please enter a column number from 1 to 7.,PASS,2026-12-02
+I04,Invalid,Negative column is rejected,-1,Column -1 is outside the board. Please choose a column from 1 to 7.,Column -1 is outside the board. Please choose a column from 1 to 7.,PASS,2026-12-02
+I05,Invalid,Column 0 is rejected (columns are 1-7),0,Column 0 is outside the board. Please choose a column from 1 to 7.,Column 0 is outside the board. Please choose a column from 1 to 7.,PASS,2026-12-02
+I06,Invalid,Column 8 is rejected,8,Column 8 is outside the board. Please choose a column from 1 to 7.,Column 8 is outside the board. Please choose a column from 1 to 7.,PASS,2026-12-02
+I07,Invalid,Full column is rejected,'3' on a board with column 3 full,Column 3 is full. Please choose another column.,Column 3 is full. Please choose another column.,PASS,2026-12-02
+I08,Invalid,Move after the game is over is rejected,'5' after player 1 has four in a row,The game is already over.,The game is already over.,PASS,2026-12-02
+I09,Invalid,Illegal column from a player is counted and not played,Player that always returns column index 9,"illegal=1, moves_played=0","illegal=1, moves_played=0",PASS,2026-12-02
+X01,Exceptional,MinimaxPlayer(depth=0) raises ValueError,depth=0,ValueError,ValueError,PASS,2026-12-02
+X02,Exceptional,AI with only one legal column plays that column,Full board except column index 5,5,5,PASS,2026-12-02
+X03,Exceptional,Game still finishes when the (fake) database fails,insert_game raises OperationalError,"game_over=True, game_id=None, warning=Warning: the game was not saved to the database (disk I/O error).","game_over=True, game_id=None, warning=Warning: the game was not saved to the database (disk I/O error).",PASS,2026-12-02
+X04,Exceptional,"Database that cannot be opened gives a warning, no crash",db_path is a folder,"game_id=None, warning_shown=True","game_id=None, warning_shown=True",PASS,2026-12-02
+X05,Exceptional,run_matches with 0 games prints No data,games_per_starter=0,no_data_blocks=2,no_data_blocks=2,PASS,2026-12-02
+X06,Exceptional,Old Week 2 database gets the new Week 3 columns,"Tables without source, ai_depth, move_time_ms","source=True, ai_depth=True, move_time_ms=True","source=True, ai_depth=True, move_time_ms=True",PASS,2026-12-02

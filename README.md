@@ -50,15 +50,114 @@ python -m pytest -v
 python -m tests.run_test_log
 ```
 
-Note: step 1 deletes and recreates only the `games` and `moves` tables, so they never contain
-duplicate data. The `uci_positions` table is kept, so steps 1 and 2 can be run again in any order.
+Note: step 1 deletes and recreates only the baseline games (`source = 'baseline'`, game_id 1-200)
+and their moves, so they never contain duplicate data. Week 3 match and human games and the
+`uci_positions` table are kept, so the steps can be run again in any order.
 Step 2 replaces all rows of `uci_positions` each time it runs.
 
 The database file `data/connect_four.db` is not in git (see `.gitignore`), because the scripts
 create it. The CSV files in `data/exports/` are in the repo so the dataset can be read without
 running anything. To rebuild the database after cloning, run steps 1 and 2.
 
-The tests and the test log always use temporary databases and never change `data/connect_four.db`.
+The tests and the test logs always use temporary databases and never change `data/connect_four.db`.
+
+## Week 3: AI player and game window
+
+**Week 3: Functional Prototype Development.** Adds the AI (`MinimaxPlayer`: minimax with
+alpha-beta pruning, depth 4), one input check for every move (`validate_move`), a Pygame
+game window and a first comparison of the AI against the two baseline players.
+
+### Install Pygame
+
+Pygame is in `requirements.txt`, so `pip install -r requirements.txt` installs it.
+We use **pygame-ce** (the community edition). It is imported exactly like Pygame
+(`import pygame`), and it has ready-made packages for Python 3.14, which the original
+`pygame` package does not have yet. To install only Pygame:
+```bash
+pip install pygame-ce==2.5.8
+```
+
+### Commands (run from the project folder with the virtual environment active)
+
+```bash
+# Play in the game window: choose the opponent (Random, Rule, AI) and who starts, then click a column.
+# Keys: R = restart, M = back to the start screen, Esc = quit.
+python -m src.connect_four.gui
+
+# Play in the terminal (now also against the AI)
+python -m src.connect_four.play_terminal
+
+# First results: MinimaxPlayer (depth 4) vs RandomPlayer and vs RulePlayer, 50 games each
+# (also exports data/exports/week3_matches.csv; takes about 20 seconds)
+python -m src.connect_four.run_matches
+
+# Run all tests (Week 2 and Week 3)
+python -m pytest -v
+
+# Write the Week 3 test log (tests/Week3_Test_Log.csv)
+python -m tests.run_week3_test_log
+```
+
+Every finished game from the window or the terminal is saved with `source = 'human'`.
+If the database cannot be opened or saving fails, the game still works and a warning is shown.
+
+### How a move works
+
+1. The user clicks a column (window) or types a number (terminal).
+2. `Game.play()` checks it with `validate_move()`; an invalid move shows a message and nothing changes.
+3. The disc is dropped, and the game checks for a win or a draw.
+4. The opponent (Random, Rule or AI) chooses a column. In the window this runs in the background,
+   so "AI is thinking..." is shown and clicks are still answered. Its move is checked the same way.
+5. The result is shown ("You win", "AI wins", "Draw", with the four winning discs highlighted),
+   and the game and its moves are saved to the database.
+
+### AI score function (constants at the top of `ai.py`)
+
+For every window of 4 cells (horizontal, vertical, both diagonals):
+own 3 + 1 empty = **+5**, own 2 + 2 empty = **+2**, opponent 3 + 1 empty = **-4**.
+Each own disc in the centre column = **+3**. A win is worth 1,000,000 + the remaining depth,
+so a faster win scores higher (and a loss is the negative). Columns are searched in the order
+3, 2, 4, 1, 5, 0, 6 (centre first), which makes alpha-beta faster and breaks ties the same way every time.
+
+## Data dictionary
+
+**games** – one row per game.
+
+| Column | Type | Meaning |
+|---|---|---|
+| game_id | INTEGER, primary key | 1-200 = baseline games, 1001 and up = Week 3 match and human games |
+| player1_type | TEXT | `RulePlayer` (baseline), `MinimaxPlayer` (matches) or `Human` |
+| player2_type | TEXT | `RandomPlayer`, `RulePlayer` or `MinimaxPlayer` |
+| starting_player | INTEGER (1, 2) | which player made the first move |
+| winner | INTEGER (0, 1, 2) | 1 or 2 = that player won, 0 = draw |
+| num_moves | INTEGER (0-42) | number of moves in the game (= rows in `moves`) |
+| seed | INTEGER | random seed of the game (used by Random/RulePlayer) |
+| created_at | TEXT | date and time the game was saved |
+| source | TEXT | `baseline` (Week 2 synthetic), `match` (run_matches.py) or `human` (window/terminal) |
+| ai_depth | INTEGER or empty | search depth of the MinimaxPlayer; empty for games without the AI |
+
+**moves** – one row per move.
+
+| Column | Type | Meaning |
+|---|---|---|
+| move_id | INTEGER, primary key | row number |
+| game_id | INTEGER, foreign key → games | the game this move belongs to (deleted with the game) |
+| move_number | INTEGER (1-42) | 1 = first move; unique together with game_id |
+| player | INTEGER (1, 2) | who played the move |
+| column_played | INTEGER (0-6) | column index (shown as 1-7 on screen) |
+| row_landed | INTEGER (0-5) | row where the disc landed (0 = top) |
+| move_time_ms | REAL or empty | how long the computer player took to choose; empty for human moves and baseline games |
+
+**uci_positions** – cleaned UCI Connect-4 positions.
+
+| Column | Type | Meaning |
+|---|---|---|
+| position_id | INTEGER, primary key | row number |
+| board_string | TEXT (42 characters), unique | board read row by row from the top; 0 empty, 1 = x, 2 = o |
+| outcome | TEXT | `win`, `loss` or `draw` for player x (the first player) with perfect play |
+
+An existing Week 2 database gets the new columns (`source`, `ai_depth`, `move_time_ms`)
+automatically the first time it is opened; old games become `source = 'baseline'`.
 
 ## Project structure
 
@@ -66,22 +165,27 @@ The tests and the test log always use temporary databases and never change `data
 ConnectFour-AI_Project/
   data/
     schema.sql              SQLite schema (games, moves, uci_positions)
-    connect_four.db         created by the scripts
+    connect_four.db         created by the scripts (not in git)
     raw/connect-4.data      original UCI file, unchanged (plus connect-4.names)
-    exports/                CSV exports: games, moves, uci_positions, baseline_summary
+    exports/                CSV exports: games, moves, uci_positions, baseline_summary, week3_matches
   src/connect_four/
-    board.py                game logic (board, legal moves, drop, winner, draw, printing)
-    players.py              RandomPlayer and RulePlayer (no search, no AI)
+    board.py                game logic (board, legal moves, drop, winner, draw, validate_move, printing)
+    players.py              RandomPlayer and RulePlayer, make_player() for all player types
+    ai.py                   MinimaxPlayer: minimax with alpha-beta pruning, score function
+    game.py                 Game class (turns, checked moves, result) and save_game()
     database.py             create the database, insert, read, export CSV
     generate_games.py       200 games RulePlayer vs RandomPlayer (fixed seeds)
     uci_preprocess.py       download, check and clean the UCI dataset
     report.py               baseline results summary
-    play_terminal.py        human vs baseline player in the terminal
+    run_matches.py          Week 3 first results: AI vs Random and AI vs Rule
+    gui.py                  Pygame game window
+    play_terminal.py        human vs Random/Rule/AI in the terminal
     replay.py               replay one stored game move by move
   tests/
-    test_board.py, test_players.py, test_database.py, test_report.py
-    run_test_log.py         runs the main cases and writes Week2_Test_Log.csv
-    Week2_Test_Log.csv
+    test_board.py, test_players.py, test_database.py, test_report.py      (Week 2)
+    test_ai.py, test_validation.py, test_week3_database.py, test_gui.py   (Week 3)
+    run_test_log.py         writes Week2_Test_Log.csv
+    run_week3_test_log.py   writes Week3_Test_Log.csv
   pytest.ini                lets pytest find the src package
   requirements.txt
 ```

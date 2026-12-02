@@ -1,5 +1,8 @@
 -- Connect Four project database schema (SQLite)
--- One row per synthetic game.
+-- One row per game. source says where the game comes from:
+--   'baseline' = Week 2 synthetic games (game_id 1-200)
+--   'match'    = Week 3 AI matches (run_matches.py, game_id 1001 and up)
+--   'human'    = games played by a person in the GUI or terminal (game_id 1001 and up)
 
 CREATE TABLE IF NOT EXISTS games (
     game_id         INTEGER PRIMARY KEY,
@@ -9,7 +12,9 @@ CREATE TABLE IF NOT EXISTS games (
     winner          INTEGER NOT NULL CHECK (winner IN (0, 1, 2)),   -- 0 = draw
     num_moves       INTEGER NOT NULL CHECK (num_moves >= 0 AND num_moves <= 42),
     seed            INTEGER NOT NULL,
-    created_at      TEXT    NOT NULL
+    created_at      TEXT    NOT NULL,
+    source          TEXT    NOT NULL DEFAULT 'baseline' CHECK (source IN ('baseline', 'match', 'human')),
+    ai_depth        INTEGER CHECK (ai_depth IS NULL OR ai_depth >= 1)            -- empty for non-AI games
 );
 
 -- One row per move in a game.
@@ -20,6 +25,7 @@ CREATE TABLE IF NOT EXISTS moves (
     player        INTEGER NOT NULL CHECK (player IN (1, 2)),
     column_played INTEGER NOT NULL CHECK (column_played BETWEEN 0 AND 6),
     row_landed    INTEGER NOT NULL CHECK (row_landed BETWEEN 0 AND 5),
+    move_time_ms  REAL CHECK (move_time_ms IS NULL OR move_time_ms >= 0),     -- empty for human moves
     UNIQUE (game_id, move_number)
 );
 
