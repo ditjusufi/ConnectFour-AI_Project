@@ -1,0 +1,4 @@
+group,games,rule_wins,random_wins,draws,rule_win_rate_pct,avg_moves,min_moves,max_moves
+All games,200,193,7,0,96.5,18.14,7,42
+RulePlayer started,100,98,2,0,98.0,16.7,7,38
+RandomPlayer started,100,95,5,0,95.0,19.59,8,42

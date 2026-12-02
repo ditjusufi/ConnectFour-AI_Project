@@ -2,3 +2,6 @@
 __pycache__/
 *.pyc
 .vscode/
+
+# SQLite database: created by the scripts (generate_games, uci_preprocess)
+data/connect_four.db

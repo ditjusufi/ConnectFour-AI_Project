@@ -1,0 +1,20 @@
+test_id,category,description,input,expected_result,actual_result,status,date
+N01,Normal,Horizontal win is detected,Player 1 discs in column index 0-3 of the bottom row,1,1,PASS,2026-12-02
+N02,Normal,Vertical win is detected,Player 2 drops 4 discs in column index 6,2,2,PASS,2026-12-02
+N03,Normal,Diagonal / win is detected,"Player 1 at (row,col) (5,1) (4,2) (3,3) (2,4)",1,1,PASS,2026-12-02
+N04,Normal,Diagonal \ win is detected,"Player 2 at (row,col) (2,2) (3,3) (4,4) (5,5)",2,2,PASS,2026-12-02
+N05,Normal,RulePlayer plays its winning move,"Player 1 has bottom row column index 0,1,2 (answer = column index)",3,3,PASS,2026-12-02
+N06,Normal,RulePlayer blocks opponent's three in a row,Player 2 has 3 stacked discs in column index 4 (answer = column index),4,4,PASS,2026-12-02
+M01,Missing-Zero,"Empty board: no winner, 7 legal moves, not a draw",create_board(),"winner=0, legal_moves=7, draw=False","winner=0, legal_moves=7, draw=False",PASS,2026-12-02
+M02,Missing-Zero,Report with 0 games prints No data (no division by zero),Empty temporary database,No data,No data,PASS,2026-12-02
+M03,Missing-Zero,UCI raw file has no missing values,data/raw/connect-4.data,"missing=0, unexpected=0","missing=0, unexpected=0",PASS,2026-12-02
+D01,Duplicate,"Same move inserted twice is rejected, one row kept",Move 1 of game 1 inserted twice,"first=True, second=False, rows=1","first=True, second=False, rows=1",PASS,2026-12-02
+D02,Duplicate,Dropping a disc in a full column raises ValueError,"Column index 0 filled with 6 discs, drop again",ValueError,ValueError,PASS,2026-12-02
+D03,Duplicate,Generating the dataset twice still gives 200 games,generate_games() run twice on same DB,200,200,PASS,2026-12-02
+D04,Duplicate,No duplicate boards remain in uci_positions,Full UCI preprocessing into temp DB,duplicates_left=0,duplicates_left=0,PASS,2026-12-02
+D05,Duplicate,Generating games again keeps uci_positions (only games/moves rebuilt),"DB with 2 UCI rows, generate_games() run twice","uci_positions=2, games=200","uci_positions=2, games=200",PASS,2026-12-02
+E01,Edge,Full board with no four in a row is a draw,Rows 1122112 / 2211221 repeated,"winner=0, draw=True","winner=0, draw=True",PASS,2026-12-02
+E02,Edge,Diagonal win touching the bottom-left corner,"Player 1 at (row,col) (5,0) (4,1) (3,2) (2,3)",1,1,PASS,2026-12-02
+E03,Edge,Win made by the very last (42nd) move,"41-disc board, player 2 plays column index 3","before=0, after_42nd=2","before=0, after_42nd=2",PASS,2026-12-02
+E04,Edge,legal_moves never contains a full column,50 seeded random games played to the end,violations=0,violations=0,PASS,2026-12-02
+E05,Edge,All 200 games have a valid result and num_moves = rows in moves,"generate_games() into temp DB, replay all","games=200, problems=0","games=200, problems=0",PASS,2026-12-02
