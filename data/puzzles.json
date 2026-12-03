@@ -1,0 +1,102 @@
+[
+  {
+    "id": "P01", "category": "win_now", "to_move": "X", "correct_columns": [4],
+    "board": [".......", ".......", ".......", ".......", "OO.....", "XXX...O"],
+    "explanation": "X has three in a row on the bottom (columns 1-3); column 4 makes four."
+  },
+  {
+    "id": "P02", "category": "win_now", "to_move": "X", "correct_columns": [6],
+    "board": [".......", ".......", ".......", ".....X.", ".....X.", "OO...XO"],
+    "explanation": "X has three discs stacked in column 6; a fourth on top wins."
+  },
+  {
+    "id": "P03", "category": "win_now", "to_move": "X", "correct_columns": [4],
+    "board": [".......", ".......", ".......", "..XO...", ".XOO...", "XOOX..X"],
+    "explanation": "X has three on a rising diagonal (columns 1-3); the disc in column 4 lands on the fourth cell."
+  },
+  {
+    "id": "P04", "category": "block_now", "to_move": "X", "correct_columns": [4],
+    "board": [".......", ".......", ".......", ".......", "X......", "OOO...X"],
+    "explanation": "O has three in a row on the bottom (columns 1-3); X must block column 4."
+  },
+  {
+    "id": "P05", "category": "block_now", "to_move": "X", "correct_columns": [5],
+    "board": [".......", ".......", ".......", "....O..", "....O..", "XX..O.."],
+    "explanation": "O has three discs stacked in column 5; X must put a disc on top."
+  },
+  {
+    "id": "P06", "category": "block_now", "to_move": "X", "correct_columns": [4],
+    "board": [".......", ".......", ".......", "..OX...", "OOXX...", "OXXO..O"],
+    "explanation": "O has three on a rising diagonal (columns 1-3); X must take the fourth cell in column 4."
+  },
+  {
+    "id": "P07", "category": "win_before_block", "to_move": "X", "correct_columns": [4],
+    "board": [".......", ".......", ".......", "......O", "......O", "XXX...O"],
+    "explanation": "X can win in column 4 and O threatens column 7; winning ends the game, so blocking is not needed."
+  },
+  {
+    "id": "P08", "category": "win_before_block", "to_move": "X", "correct_columns": [2],
+    "board": [".......", ".......", ".......", ".X.....", ".X.....", ".X.OOO."],
+    "explanation": "X wins on top of column 2; O's open three (columns 3 and 7) does not matter if X wins first."
+  },
+  {
+    "id": "P09", "category": "win_before_block", "to_move": "X", "correct_columns": [6],
+    "board": [".......", ".......", ".......", "O....X.", "O....X.", "O....X."],
+    "explanation": "Both players have three stacked; X wins in column 6 before O can use column 1."
+  },
+  {
+    "id": "P10", "category": "avoid_under_threat", "to_move": "X", "correct_columns": [1, 2, 3, 5, 6, 7],
+    "board": [".......", ".......", ".......", ".......", "OOO...X", "XOX...X"],
+    "explanation": "O has three in the second row (columns 1-3). Column 4 would fill the cell under O's winning cell."
+  },
+  {
+    "id": "P11", "category": "avoid_under_threat", "to_move": "X", "correct_columns": [1, 2, 3, 4, 5, 6],
+    "board": [".......", ".......", ".......", ".....O.", "....OXX", "...OXXO"],
+    "explanation": "O's rising diagonal (columns 4-6) needs the fourth cell of column 7; playing column 7 now lets O win on top."
+  },
+  {
+    "id": "P12", "category": "avoid_under_threat", "to_move": "X", "correct_columns": [1, 2, 4, 5, 6],
+    "board": [".......", ".......", ".......", ".......", "X..OOO.", "X..XOX."],
+    "explanation": "O has three in the second row (columns 4-6); columns 3 and 7 would each give O the winning cell."
+  },
+  {
+    "id": "P13", "category": "double_threat", "to_move": "X", "correct_columns": [2, 5],
+    "board": [".......", ".......", ".......", ".......", "..OO...", "..XX..."],
+    "explanation": "Column 2 or 5 makes an open three on the bottom row; O can block only one end."
+  },
+  {
+    "id": "P14", "category": "double_threat", "to_move": "X", "correct_columns": [3],
+    "board": [".......", ".......", ".......", ".......", "...OO..", "...XX.O"],
+    "explanation": "Column 7 is taken by O, so only column 3 makes an open three with two free ends."
+  },
+  {
+    "id": "P15", "category": "double_threat", "to_move": "X", "correct_columns": [2, 5],
+    "board": [".......", ".......", ".......", ".......", "..XX..O", "OXOXOXO"],
+    "explanation": "The bottom row is full, so column 2 or 5 makes an open three in the second row with two playable ends."
+  },
+  {
+    "id": "P16", "category": "only_legal_column", "to_move": "X", "correct_columns": [6],
+    "board": ["XXOOX.O", "OOXXOOX", "XXOOXXO", "OOXXOOX", "XXOOXXO", "OOXXOOX"],
+    "explanation": "Every column except column 6 is full."
+  },
+  {
+    "id": "P17", "category": "only_legal_column", "to_move": "X", "correct_columns": [4],
+    "board": ["XXO.XXO", "OOX.OOX", "XXOOXXO", "OOXXOOX", "XXOOXXO", "OOXXOOX"],
+    "explanation": "Every column except column 4 is full."
+  },
+  {
+    "id": "P18", "category": "only_legal_column", "to_move": "O", "correct_columns": [4],
+    "board": ["XXO.XOO", "XXOOXXO", "OOXOOXO", "XXXOXXX", "OOOXXOO", "OXOXOXX"],
+    "explanation": "A 41-disc board from a real game: column 4 is the only legal move, and it also wins for O."
+  },
+  {
+    "id": "P19", "category": "near_full_board", "to_move": "O", "correct_columns": [5],
+    "board": ["XXO..OO", "XXO.XXO", "OOXOOXO", "XXXOXXX", "OOOXXOO", "OXOXOXX"],
+    "explanation": "Only columns 4 and 5 are open; column 4 would let X win straight away, so O must play column 5."
+  },
+  {
+    "id": "P20", "category": "near_full_board", "to_move": "O", "correct_columns": [4],
+    "board": [".XO.XOO", "XXOOXXO", "OOXOOXO", "XXXOXXX", "OOOXXOO", "OXOXOXX"],
+    "explanation": "Only columns 1 and 4 are open; O wins in column 4, while column 1 would hand X the win in column 4."
+  }
+]

@@ -4,6 +4,7 @@ Every function takes the database path or connection as a parameter,
 so the tests can use a temporary database instead of the real one.
 """
 
+import re
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -19,10 +20,12 @@ RAW_DIR = DATA_DIR / "raw"
 
 FIRST_EXTRA_GAME_ID = 1001  # ids 1-1000 are kept for the baseline games
 
+OLD_SOURCE_CHECK = "('baseline', 'match', 'human')"
+SOURCE_CHECK = "('baseline', 'match', 'human', 'eval')"
+
 # Columns added in Week 3. A database made with the Week 2 schema gets them automatically.
 WEEK3_COLUMNS = [
-    ("games", "source", "TEXT NOT NULL DEFAULT 'baseline' "
-                        "CHECK (source IN ('baseline', 'match', 'human'))"),
+    ("games", "source", f"TEXT NOT NULL DEFAULT 'baseline' CHECK (source IN {SOURCE_CHECK})"),
     ("games", "ai_depth", "INTEGER CHECK (ai_depth IS NULL OR ai_depth >= 1)"),
     ("moves", "move_time_ms", "REAL CHECK (move_time_ms IS NULL OR move_time_ms >= 0)"),
 ]
@@ -34,7 +37,33 @@ def connect(db_path=DB_PATH):
     conn.row_factory = sqlite3.Row  # rows can be read like dictionaries: row["winner"]
     conn.execute("PRAGMA foreign_keys = ON;")
     add_missing_columns(conn)
+    allow_eval_source(conn)
     return conn
+
+
+def allow_eval_source(conn):
+    """Let a Week 3 games table accept source = 'eval' (added in Week 4).
+
+    SQLite cannot change a CHECK rule, so the table is copied into a new table with the
+    new rule, the old table is dropped and the new one is renamed (the method from the
+    SQLite documentation). All rows and game_ids stay the same.
+    """
+    row = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'games'").fetchone()
+    if row is None or OLD_SOURCE_CHECK not in row[0]:
+        return
+    new_sql = re.sub(r'CREATE TABLE\s+"?games"?', "CREATE TABLE games_new", row[0], count=1)
+    new_sql = new_sql.replace(OLD_SOURCE_CHECK, SOURCE_CHECK)
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = OFF;")
+    conn.executescript(f"""
+        BEGIN;
+        {new_sql};
+        INSERT INTO games_new SELECT * FROM games;
+        DROP TABLE games;
+        ALTER TABLE games_new RENAME TO games;
+        COMMIT;
+    """)
+    conn.execute("PRAGMA foreign_keys = ON;")
 
 
 def add_missing_columns(conn):
@@ -64,7 +93,7 @@ def create_database(db_path=DB_PATH, reset=False):
 
 
 def delete_games(conn, source):
-    """Delete all games of one source ('baseline', 'match' or 'human') and their moves.
+    """Delete all games of one source ('baseline', 'match', 'human' or 'eval') and their moves.
 
     The moves go too, because moves.game_id has ON DELETE CASCADE.
     The other sources and the uci_positions table are not touched.

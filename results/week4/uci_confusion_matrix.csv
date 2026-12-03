@@ -1,0 +1,7 @@
+model,true_outcome,predicted_win,predicted_loss,predicted_draw
+MinimaxPlayer depth 4,win,155,0,1820
+MinimaxPlayer depth 4,loss,0,0,739
+MinimaxPlayer depth 4,draw,0,0,286
+Always win (baseline),win,1975,0,0
+Always win (baseline),loss,739,0,0
+Always win (baseline),draw,286,0,0

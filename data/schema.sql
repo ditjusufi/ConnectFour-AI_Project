@@ -3,6 +3,7 @@
 --   'baseline' = Week 2 synthetic games (game_id 1-200)
 --   'match'    = Week 3 AI matches (run_matches.py, game_id 1001 and up)
 --   'human'    = games played by a person in the GUI or terminal (game_id 1001 and up)
+--   'eval'     = Week 4 evaluation games (eval_matches.py, game_id 1001 and up)
 
 CREATE TABLE IF NOT EXISTS games (
     game_id         INTEGER PRIMARY KEY,
@@ -13,7 +14,7 @@ CREATE TABLE IF NOT EXISTS games (
     num_moves       INTEGER NOT NULL CHECK (num_moves >= 0 AND num_moves <= 42),
     seed            INTEGER NOT NULL,
     created_at      TEXT    NOT NULL,
-    source          TEXT    NOT NULL DEFAULT 'baseline' CHECK (source IN ('baseline', 'match', 'human')),
+    source          TEXT    NOT NULL DEFAULT 'baseline' CHECK (source IN ('baseline', 'match', 'human', 'eval')),
     ai_depth        INTEGER CHECK (ai_depth IS NULL OR ai_depth >= 1)            -- empty for non-AI games
 );
 

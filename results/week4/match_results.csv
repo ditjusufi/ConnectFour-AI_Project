@@ -1,0 +1,4 @@
+matchup,player_a,player_b,games,wins,losses,draws,win_rate_pct,win_rate_a_starts_pct,win_rate_b_starts_pct,illegal_moves,illegal_move_rate_pct,avg_game_length,shortest_game,longest_game,timed_moves,avg_move_ms,median_move_ms,p95_move_ms,max_move_ms,moves_under_1s_pct
+AI vs Random,MinimaxPlayer,RandomPlayer,200,200,0,0,100.0,100.0,100.0,0,0.0,10.44,7,26,1094,34.73,25.72,84.83,308.3,100.0
+AI vs Rule,MinimaxPlayer,RulePlayer,200,200,0,0,100.0,100.0,100.0,0,0.0,17.85,9,35,1835,46.32,39.84,101.37,280.6,100.0
+Rule vs Random (baseline),RulePlayer,RandomPlayer,200,193,7,0,96.5,98.0,95.0,0,0.0,18.14,7,42,0,,,,,

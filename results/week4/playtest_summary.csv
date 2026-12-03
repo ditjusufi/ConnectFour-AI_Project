@@ -1,0 +1,14 @@
+section,metric,value
+questionnaire,participants,3.0
+questionnaire,average_clarity_score,4.67
+questionnaire,average_challenge_score,4.0
+questionnaire,average_fun_score,5.0
+questionnaire,average_all_scores,4.56
+questionnaire,games_played,9.0
+questionnaire,human_win_rate_pct,33.33
+database,games_vs_ai,5.0
+database,ai_wins,5.0
+database,human_wins,0.0
+database,draws,0.0
+database,median_ai_move_ms,29.59
+database,human_games_vs_other_opponents,2.0

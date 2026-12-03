@@ -1,0 +1,7 @@
+kpi,target,measured,status
+All unit tests pass,0 failed,"150 passed, 0 failed, 1 skipped",MET
+Illegal AI moves,= 0,0,MET
+AI win rate vs RandomPlayer,>= 99%,100%,MET
+AI win rate vs RulePlayer,>= 80%,100%,MET
+Median AI move time (slower match-up),< 1000 ms,39.84 ms,MET
+Player average score (playtest),>= 4 / 5,4.56 / 5,MET

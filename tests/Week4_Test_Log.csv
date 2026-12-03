@@ -1,0 +1,18 @@
+test_id,category,description,input,expected_result,actual_result,status,date
+M01,Metric,Win rate 193 of 200,"percentage(193, 200)",96.5,96.5,PASS,2026-12-02
+M02,Metric,Median and nearest-rank 95th percentile,"[10, 20, ..., 100]","median=55.0, p95=100","median=55.0, p95=100",PASS,2026-12-02
+M03,Metric,"Precision, recall and F1 of a 3x3 confusion matrix","true w,w,w,l,l,d / predicted w,w,l,l,d,d","win: P=1.000 R=0.667 F1=0.800, loss: P=0.500 R=0.500 F1=0.500, draw: P=0.500 R=1.000 F1=0.667","win: P=1.000 R=0.667 F1=0.800, loss: P=0.500 R=0.500 F1=0.500, draw: P=0.500 R=1.000 F1=0.667",PASS,2026-12-02
+M04,Metric,Accuracy and macro F1 of the same example,same 6 examples,"accuracy=0.667, macro_f1=0.656","accuracy=0.667, macro_f1=0.656",PASS,2026-12-02
+E01,Empty-data,Match-up with 0 games: no division by zero,"matchup_metrics(..., games=[])","win_rate=None, text_has_no_data=True","win_rate=None, text_has_no_data=True",PASS,2026-12-02
+E02,Empty-data,0 predictions and 0 UCI positions,"classification_report([], []), stratified_sample([])","report=None, sample=[]","report=None, sample=[]",PASS,2026-12-02
+E03,Empty-data,Missing playtest file and no human games print No data,"missing.csv, empty database",no_data_lines=2,no_data_lines=2,PASS,2026-12-02
+E04,Empty-data,KPIs without any result files are NO DATA,"empty results folder, tests not run",NO DATA,NO DATA,PASS,2026-12-02
+V01,Validation,Floating disc is rejected,X in row 3 above an empty cell,T1: a disc is floating (it has an empty cell below it),T1: a disc is floating (it has an empty cell below it),PASS,2026-12-02
+V02,Validation,Wrong disc counts are rejected,"X has 4 discs, O has 1, X to move","T1: wrong disc counts (X to move has 4 discs, the opponent has 1; the player to move must have the same or one fewer)","T1: wrong disc counts (X to move has 4 discs, the opponent has 1; the player to move must have the same or one fewer)",PASS,2026-12-02
+V03,Validation,Board that is already won is rejected,X has four on the bottom row,T1: the game is already over (someone already has four in a row),T1: the game is already over (someone already has four in a row),PASS,2026-12-02
+V04,Validation,Unknown category is rejected,category 'win_later',T1: unknown category 'win_later',T1: unknown category 'win_later',PASS,2026-12-02
+V05,Validation,Valid puzzle is accepted,"win_now puzzle, X to move",valid,valid,PASS,2026-12-02
+D01,Data-integrity,Every puzzle is valid and has a legal correct column,data/puzzles.json,"puzzles=20, invalid=0, without_legal_answer=0","puzzles=20, invalid=0, without_legal_answer=0",PASS,2026-12-02
+D02,Data-integrity,UCI sample is stratified and the same every run,"600 win / 300 loss / 100 draw, sample 100","win=60, loss=30, draw=10, same_every_run=True","win=60, loss=30, draw=10, same_every_run=True",PASS,2026-12-02
+D03,Data-integrity,"Eval games do not change baseline, match or human games","temp DB with 200 baseline, 4 match, 1 human; 1 eval game per starter per opponent","unchanged=True, eval=4","unchanged=True, eval=4",PASS,2026-12-02
+D04,Data-integrity,"Baseline games are read from the database, not regenerated",temp DB after generate_games,"games=200, win_rate=96.5","games=200, win_rate=96.5",PASS,2026-12-02
