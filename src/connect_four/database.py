@@ -20,8 +20,10 @@ RAW_DIR = DATA_DIR / "raw"
 
 FIRST_EXTRA_GAME_ID = 1001  # ids 1-1000 are kept for the baseline games
 
-OLD_SOURCE_CHECK = "('baseline', 'match', 'human')"
-SOURCE_CHECK = "('baseline', 'match', 'human', 'eval')"
+OLD_SOURCE_CHECK = "('baseline', 'match', 'human')"                   # Week 3
+WEEK4_SOURCE_CHECK = "('baseline', 'match', 'human', 'eval')"
+SOURCE_CHECK = "('baseline', 'match', 'human', 'eval', 'experiment')"  # Week 5
+OLDER_SOURCE_CHECKS = [OLD_SOURCE_CHECK, WEEK4_SOURCE_CHECK]
 
 # Columns added in Week 3. A database made with the Week 2 schema gets them automatically.
 WEEK3_COLUMNS = [
@@ -37,22 +39,23 @@ def connect(db_path=DB_PATH):
     conn.row_factory = sqlite3.Row  # rows can be read like dictionaries: row["winner"]
     conn.execute("PRAGMA foreign_keys = ON;")
     add_missing_columns(conn)
-    allow_eval_source(conn)
+    update_source_check(conn)
     return conn
 
 
-def allow_eval_source(conn):
-    """Let a Week 3 games table accept source = 'eval' (added in Week 4).
+def update_source_check(conn):
+    """Let an older games table accept the newer sources ('eval' in Week 4, 'experiment' in Week 5).
 
     SQLite cannot change a CHECK rule, so the table is copied into a new table with the
     new rule, the old table is dropped and the new one is renamed (the method from the
     SQLite documentation). All rows and game_ids stay the same.
     """
     row = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'games'").fetchone()
-    if row is None or OLD_SOURCE_CHECK not in row[0]:
+    old_check = next((check for check in OLDER_SOURCE_CHECKS if row and check in row[0]), None)
+    if old_check is None:
         return
     new_sql = re.sub(r'CREATE TABLE\s+"?games"?', "CREATE TABLE games_new", row[0], count=1)
-    new_sql = new_sql.replace(OLD_SOURCE_CHECK, SOURCE_CHECK)
+    new_sql = new_sql.replace(old_check, SOURCE_CHECK)
     conn.commit()
     conn.execute("PRAGMA foreign_keys = OFF;")
     conn.executescript(f"""
@@ -93,9 +96,9 @@ def create_database(db_path=DB_PATH, reset=False):
 
 
 def delete_games(conn, source):
-    """Delete all games of one source ('baseline', 'match', 'human' or 'eval') and their moves.
+    """Delete all games of one source ('baseline', 'match', 'human', 'eval' or 'experiment').
 
-    The moves go too, because moves.game_id has ON DELETE CASCADE.
+    Their moves (and experiment_games rows) go too, because of ON DELETE CASCADE.
     The other sources and the uci_positions table are not touched.
     """
     conn.execute("DELETE FROM games WHERE source = ?", (source,))
@@ -143,6 +146,22 @@ def insert_move(conn, game_id, move_number, player, column_played, row_landed, m
         else:
             print(f"Rejected: move {move_number} of game {game_id} is not valid ({error}).")
         return False
+
+
+def insert_experiment_game(conn, game_id, stage, opening_id, method1, depth1, method2, depth2):
+    """Store the method name and search depth of both players of a Week 5 experiment game."""
+    conn.execute(
+        """INSERT INTO experiment_games (game_id, stage, opening_id, method1, depth1, method2, depth2)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (game_id, stage, opening_id, method1, depth1, method2, depth2),
+    )
+
+
+def delete_experiment_stage(conn, stage):
+    """Delete the experiment games of one stage ('tournament' or 'vs_random'); other games stay."""
+    conn.execute("DELETE FROM games WHERE game_id IN "
+                 "(SELECT game_id FROM experiment_games WHERE stage = ?)", (stage,))
+    conn.commit()
 
 
 def insert_uci_positions(conn, positions):

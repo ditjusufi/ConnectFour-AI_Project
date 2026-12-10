@@ -1,0 +1,5 @@
+method,RulePlayer,Minimax d2,Minimax d4,Minimax d6,overall_score_pct,games
+RulePlayer,-,4.0,1.0,1.0,2.0,300
+Minimax d2,96.0,-,35.5,27.0,52.83,300
+Minimax d4,99.0,64.5,-,36.0,66.5,300
+Minimax d6,99.0,73.0,64.0,-,78.67,300

@@ -1,0 +1,6 @@
+model,positions,threshold,accuracy,macro_f1,f1_win,f1_loss,f1_draw,avg_ms_per_position
+Minimax d2,3000,50,0.0953,0.058,0.0,0.0,0.1741,1.19
+Minimax d4,3000,50,0.147,0.1094,0.1455,0.0,0.1827,13.55
+Minimax d6,3000,50,0.1523,0.1143,0.1594,0.0,0.1836,168.43
+Always win (baseline),3000,50,0.6583,0.2647,0.794,0.0,0.0,0.0
+RulePlayer,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable

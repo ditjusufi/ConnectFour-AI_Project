@@ -1,0 +1,5 @@
+method,games,wins,losses,draws,win_rate_pct,win_rate_method_starts_pct,win_rate_random_starts_pct,avg_game_length,games_from
+RulePlayer,200,193,7,0,96.5,98.0,95.0,18.14,Week 2 baseline games (reused)
+Minimax d2,200,200,0,0,100.0,100.0,100.0,13.02,new experiment games
+Minimax d4,200,200,0,0,100.0,100.0,100.0,10.44,new experiment games
+Minimax d6,200,200,0,0,100.0,100.0,100.0,10.74,new experiment games

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connect Four</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="page">
+
+    <section id="start-screen" class="screen start" aria-labelledby="title">
+      <div class="title-discs" aria-hidden="true">
+        <span class="mini coral"></span><span class="mini butter"></span><span class="mini coral"></span><span class="mini butter"></span>
+      </div>
+      <h1 id="title">Connect Four</h1>
+      <p class="tagline">Drop your discs and get four in a row before I do!</p>
+
+      <h2 class="choice-title" id="starter-title">Who goes first?</h2>
+      <div class="toggle" role="radiogroup" aria-labelledby="starter-title">
+        <button type="button" class="toggle-option" role="radio" aria-checked="true" data-starter="you">
+          <span class="mini coral" aria-hidden="true"></span>You
+        </button>
+        <button type="button" class="toggle-option" role="radio" aria-checked="false" data-starter="computer">
+          <span class="mini butter" aria-hidden="true"></span>Computer
+        </button>
+      </div>
+
+      <h2 class="choice-title">Pick a level to start</h2>
+      <div class="levels">
+        <button type="button" class="level easy" data-difficulty="easy">
+          <span class="level-name">Easy <span class="pips" aria-hidden="true"><i></i></span></span>
+          <span class="level-text">A gentle warm-up. I only plan a little ahead.</span>
+        </button>
+        <button type="button" class="level medium" data-difficulty="medium">
+          <span class="level-name">Medium <span class="pips" aria-hidden="true"><i></i><i></i></span></span>
+          <span class="level-text">A fair match. I spot most of your tricks.</span>
+        </button>
+        <button type="button" class="level hard" data-difficulty="hard">
+          <span class="level-name">Hard <span class="pips" aria-hidden="true"><i></i><i></i><i></i></span></span>
+          <span class="level-text">I plan far ahead. Bring your best moves!</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="game-screen" class="screen game" hidden>
+      <div class="side side-info">
+        <header class="game-header">
+          <h1 class="small-title">Connect Four</h1>
+          <span id="level-badge" class="badge">Easy</span>
+        </header>
+        <div class="scores" aria-label="Score this session">
+          <div class="score you"><span class="mini coral" aria-hidden="true"></span>You <strong id="score-you">0</strong></div>
+          <div class="score computer"><span class="mini butter" aria-hidden="true"></span>Computer <strong id="score-computer">0</strong></div>
+          <div class="score draws"><span class="mini lavender" aria-hidden="true"></span>Draws <strong id="score-draws">0</strong></div>
+        </div>
+      </div>
+
+      <div class="play">
+        <p id="status" class="status" role="status" aria-live="polite">Your turn!</p>
+        <div class="board-wrap">
+          <div id="ghost-row" class="ghost-row" aria-hidden="true"></div>
+          <div id="board" class="board">
+            <div id="cells" class="cells"></div>
+            <div id="columns" class="columns"></div>
+          </div>
+          <div id="result" class="result" hidden>
+            <div class="result-card" role="dialog" aria-labelledby="result-title" aria-describedby="result-text">
+              <h2 id="result-title" class="result-title"></h2>
+              <p id="result-text" class="result-text"></p>
+              <div class="result-actions">
+                <button type="button" id="play-again" class="button primary">Play again</button>
+                <button type="button" id="see-board" class="button">See the board</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="side side-actions">
+        <div class="actions">
+          <button type="button" id="new-game" class="button primary">New game</button>
+          <button type="button" id="change-level" class="button">Change difficulty</button>
+        </div>
+        <p class="hint">Click a column or press keys 1 to 7.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="alert" hidden></div>
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

@@ -4,6 +4,7 @@
 --   'match'    = Week 3 AI matches (run_matches.py, game_id 1001 and up)
 --   'human'    = games played by a person in the GUI or terminal (game_id 1001 and up)
 --   'eval'     = Week 4 evaluation games (eval_matches.py, game_id 1001 and up)
+--   'experiment' = Week 5 experiment games (experiment/, game_id 1001 and up)
 
 CREATE TABLE IF NOT EXISTS games (
     game_id         INTEGER PRIMARY KEY,
@@ -14,7 +15,7 @@ CREATE TABLE IF NOT EXISTS games (
     num_moves       INTEGER NOT NULL CHECK (num_moves >= 0 AND num_moves <= 42),
     seed            INTEGER NOT NULL,
     created_at      TEXT    NOT NULL,
-    source          TEXT    NOT NULL DEFAULT 'baseline' CHECK (source IN ('baseline', 'match', 'human', 'eval')),
+    source          TEXT    NOT NULL DEFAULT 'baseline' CHECK (source IN ('baseline', 'match', 'human', 'eval', 'experiment')),
     ai_depth        INTEGER CHECK (ai_depth IS NULL OR ai_depth >= 1)            -- empty for non-AI games
 );
 
@@ -28,6 +29,18 @@ CREATE TABLE IF NOT EXISTS moves (
     row_landed    INTEGER NOT NULL CHECK (row_landed BETWEEN 0 AND 5),
     move_time_ms  REAL CHECK (move_time_ms IS NULL OR move_time_ms >= 0),     -- empty for human moves
     UNIQUE (game_id, move_number)
+);
+
+-- Week 5: method name and search depth of both players of an experiment game.
+-- player 1 plays disc 1 (X), player 2 disc 2 (O). depth is empty for RulePlayer and RandomPlayer.
+CREATE TABLE IF NOT EXISTS experiment_games (
+    game_id     INTEGER PRIMARY KEY REFERENCES games (game_id) ON DELETE CASCADE,
+    stage       TEXT    NOT NULL CHECK (stage IN ('tournament', 'vs_random')),
+    opening_id  INTEGER,                        -- empty for games against RandomPlayer
+    method1     TEXT    NOT NULL,               -- e.g. 'Minimax d4' or 'RulePlayer'
+    depth1      INTEGER CHECK (depth1 IS NULL OR depth1 >= 1),
+    method2     TEXT    NOT NULL,
+    depth2      INTEGER CHECK (depth2 IS NULL OR depth2 >= 1)
 );
 
 -- Cleaned positions from the UCI Connect-4 dataset.

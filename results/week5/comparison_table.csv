@@ -1,0 +1,5 @@
+method,depth,tournament_score_pct,tournament_games,win_rate_vs_random_pct,vs_random_games,puzzle_solved_pct,uci_macro_f1,uci_accuracy,avg_move_ms,median_move_ms,p95_move_ms,max_move_ms,moves_under_1s_pct,timed_moves
+RulePlayer,not applicable,2.0,300,96.5,200,82.9,not applicable,not applicable,0.398,0.358,0.866,2.163,100.0,2358
+Minimax d2,2,52.83,300,100.0,200,95.0,0.058,0.0953,1.439,1.242,3.155,7.612,100.0,4539
+Minimax d4,4,66.5,300,100.0,200,100.0,0.1094,0.147,15.635,12.121,40.27,151.949,100.0,4346
+Minimax d6,6,78.67,300,100.0,200,100.0,0.1143,0.1523,156.116,98.513,467.743,3233.568,99.39,4273

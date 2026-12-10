@@ -1,0 +1,81 @@
+puzzle_id,category,method,correct_columns,chosen_column,correct,success_pct
+P01,win_now,RulePlayer,4,4,yes,100.0
+P01,win_now,Minimax d2,4,4,yes,100.0
+P01,win_now,Minimax d4,4,4,yes,100.0
+P01,win_now,Minimax d6,4,4,yes,100.0
+P02,win_now,RulePlayer,6,6,yes,100.0
+P02,win_now,Minimax d2,6,6,yes,100.0
+P02,win_now,Minimax d4,6,6,yes,100.0
+P02,win_now,Minimax d6,6,6,yes,100.0
+P03,win_now,RulePlayer,4,4,yes,100.0
+P03,win_now,Minimax d2,4,4,yes,100.0
+P03,win_now,Minimax d4,4,4,yes,100.0
+P03,win_now,Minimax d6,4,4,yes,100.0
+P04,block_now,RulePlayer,4,4,yes,100.0
+P04,block_now,Minimax d2,4,4,yes,100.0
+P04,block_now,Minimax d4,4,4,yes,100.0
+P04,block_now,Minimax d6,4,4,yes,100.0
+P05,block_now,RulePlayer,5,5,yes,100.0
+P05,block_now,Minimax d2,5,5,yes,100.0
+P05,block_now,Minimax d4,5,5,yes,100.0
+P05,block_now,Minimax d6,5,5,yes,100.0
+P06,block_now,RulePlayer,4,4,yes,100.0
+P06,block_now,Minimax d2,4,4,yes,100.0
+P06,block_now,Minimax d4,4,4,yes,100.0
+P06,block_now,Minimax d6,4,4,yes,100.0
+P07,win_before_block,RulePlayer,4,4,yes,100.0
+P07,win_before_block,Minimax d2,4,4,yes,100.0
+P07,win_before_block,Minimax d4,4,4,yes,100.0
+P07,win_before_block,Minimax d6,4,4,yes,100.0
+P08,win_before_block,RulePlayer,2,2,yes,100.0
+P08,win_before_block,Minimax d2,2,2,yes,100.0
+P08,win_before_block,Minimax d4,2,2,yes,100.0
+P08,win_before_block,Minimax d6,2,2,yes,100.0
+P09,win_before_block,RulePlayer,6,6,yes,100.0
+P09,win_before_block,Minimax d2,6,6,yes,100.0
+P09,win_before_block,Minimax d4,6,6,yes,100.0
+P09,win_before_block,Minimax d6,6,6,yes,100.0
+P10,avoid_under_threat,RulePlayer,1 2 3 5 6 7,varies (100 tries),82/100,82.0
+P10,avoid_under_threat,Minimax d2,1 2 3 5 6 7,5,yes,100.0
+P10,avoid_under_threat,Minimax d4,1 2 3 5 6 7,3,yes,100.0
+P10,avoid_under_threat,Minimax d6,1 2 3 5 6 7,2,yes,100.0
+P11,avoid_under_threat,RulePlayer,1 2 3 4 5 6,varies (100 tries),87/100,87.0
+P11,avoid_under_threat,Minimax d2,1 2 3 4 5 6,4,yes,100.0
+P11,avoid_under_threat,Minimax d4,1 2 3 4 5 6,4,yes,100.0
+P11,avoid_under_threat,Minimax d6,1 2 3 4 5 6,4,yes,100.0
+P12,avoid_under_threat,RulePlayer,1 2 4 5 6,varies (100 tries),72/100,72.0
+P12,avoid_under_threat,Minimax d2,1 2 4 5 6,4,yes,100.0
+P12,avoid_under_threat,Minimax d4,1 2 4 5 6,5,yes,100.0
+P12,avoid_under_threat,Minimax d6,1 2 4 5 6,5,yes,100.0
+P13,double_threat,RulePlayer,2 5,varies (100 tries),25/100,25.0
+P13,double_threat,Minimax d2,2 5,5,yes,100.0
+P13,double_threat,Minimax d4,2 5,5,yes,100.0
+P13,double_threat,Minimax d6,2 5,5,yes,100.0
+P14,double_threat,RulePlayer,3,varies (100 tries),15/100,15.0
+P14,double_threat,Minimax d2,3,3,yes,100.0
+P14,double_threat,Minimax d4,3,3,yes,100.0
+P14,double_threat,Minimax d6,3,3,yes,100.0
+P15,double_threat,RulePlayer,2 5,varies (100 tries),25/100,25.0
+P15,double_threat,Minimax d2,2 5,4,no,0.0
+P15,double_threat,Minimax d4,2 5,5,yes,100.0
+P15,double_threat,Minimax d6,2 5,5,yes,100.0
+P16,only_legal_column,RulePlayer,6,6,yes,100.0
+P16,only_legal_column,Minimax d2,6,6,yes,100.0
+P16,only_legal_column,Minimax d4,6,6,yes,100.0
+P16,only_legal_column,Minimax d6,6,6,yes,100.0
+P17,only_legal_column,RulePlayer,4,4,yes,100.0
+P17,only_legal_column,Minimax d2,4,4,yes,100.0
+P17,only_legal_column,Minimax d4,4,4,yes,100.0
+P17,only_legal_column,Minimax d6,4,4,yes,100.0
+P18,only_legal_column,RulePlayer,4,4,yes,100.0
+P18,only_legal_column,Minimax d2,4,4,yes,100.0
+P18,only_legal_column,Minimax d4,4,4,yes,100.0
+P18,only_legal_column,Minimax d6,4,4,yes,100.0
+P19,near_full_board,RulePlayer,5,varies (100 tries),52/100,52.0
+P19,near_full_board,Minimax d2,5,5,yes,100.0
+P19,near_full_board,Minimax d4,5,5,yes,100.0
+P19,near_full_board,Minimax d6,5,5,yes,100.0
+P20,near_full_board,RulePlayer,4,4,yes,100.0
+P20,near_full_board,Minimax d2,4,4,yes,100.0
+P20,near_full_board,Minimax d4,4,4,yes,100.0
+P20,near_full_board,Minimax d6,4,4,yes,100.0

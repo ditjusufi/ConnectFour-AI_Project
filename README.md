@@ -175,22 +175,131 @@ python -m tests.run_week4_test_log      # writes tests/Week4_Test_Log.csv
 4. Run step 4 (or `run_week4`). Invalid rows are skipped with a message;
    empty rows are ignored. Without the file the summary says "No data".
 
+## Week 5: AI experiment and model comparison
+
+**Week 5: AI Experiment and Model Comparison.** A controlled experiment that compares four methods
+on exactly the same data and test cases: **RulePlayer** (non-AI baseline) and **MinimaxPlayer at
+depth 2, 4 and 6** (depth 4 is the current AI). MinimaxPlayer itself is not changed: the same
+score weights and move order, only the depth differs. All code is in `src/connect_four/experiment/`,
+all results are written to `results/week5/`. Fixed seeds are used everywhere, so every run gives
+the same games and numbers (only the measured move times change a little).
+
+### Run everything with one command (about 25 minutes)
+
+```bash
+python -m src.connect_four.experiment.run_week5
+```
+
+It needs the database from steps 1 and 2 of the Startup (baseline games and UCI positions).
+It runs, in order:
+
+1. **Openings:** loads the 50 openings of `data/week5_openings.json` (made once with
+   `python -m src.connect_four.experiment.openings`: 4 random moves each, seed 2025; duplicates and
+   openings where a player can already win in one move are rejected).
+2. **Round-robin tournament:** every pair of methods (6 pairs) plays each opening twice, once with
+   each method moving next (100 games per pair, 600 in total). RulePlayer uses seed
+   50,000 + 2 x opening id + game, so it plays the same way against every opponent.
+3. **Games against RandomPlayer:** depth 2, 4 and 6 play 200 games each, with the same seeds and setup
+   as Week 4 (100 each starts). RulePlayer vs RandomPlayer reuses the 200 Week 2 baseline games.
+4. **Puzzles:** the 20 puzzles of `data/puzzles.json` (RulePlayer: 100 seeded tries, as in Week 4).
+5. **UCI positions:** depth 2, 4 and 6 on the same 3,000 positions as Week 4
+   (`results/week4/uci_sample_ids.csv`), same rule and threshold (+/-50); baseline = always "win".
+   RulePlayer has no score, so it cannot predict outcomes ("not applicable").
+6. **Tables, failure cases, model log and graphs**, then a short summary and the total time.
+
+All new games are saved with `source = 'experiment'`; the method name and depth of both players are
+stored in the `experiment_games` table. The run checks that every earlier game and move in the database
+is unchanged and prints the result.
+
+Tests and test log:
+```bash
+python -m pytest -v
+python -m tests.run_week5_test_log      # writes tests/Week5_Test_Log.csv
+```
+
+### Results (`results/week5/`)
+
+| File | Content |
+|---|---|
+| `comparison_table.csv` | one row per method, main metrics side by side: tournament score %, win rate vs RandomPlayer, puzzles solved %, UCI macro F1 and accuracy, move times (average, median, 95th percentile, max, % under 1 s) |
+| `tournament_crosstable.csv` | score % of each method (row) against each other method (column), and its overall score % |
+| `tournament_pairs.csv` | one row per pair: wins, losses, draws, win rate, score (win = 1, draw = 0.5), score % by who moved next, average game length |
+| `vs_random_results.csv` | each method against RandomPlayer: wins, losses, draws, win rate (also by who started) |
+| `raw_games.csv` | one row per game: methods, opening, who played X and moved first, seed, winner, all moves (columns 1-7) and move times |
+| `puzzle_results.csv` / `puzzle_summary.csv` | one row per puzzle per method / % solved per method and category |
+| `uci_metrics.csv` / `uci_confusion_matrix.csv` | accuracy, macro F1, F1 per class, time per position / confusion matrices |
+| `move_times.csv` | move time statistics per method, over all its games |
+| `failure_cases.csv` | every game a MinimaxPlayer lost or drew, with the losing move and the reason |
+| `model_log.csv` | configuration of each method (depth, score weights, move order, seeds, UCI threshold) and the date and time of the run |
+| `1_tournament_score.png` ... `4_strength_vs_speed.png` | tournament score, puzzles solved, median move time (log scale), strength vs speed |
+
+**How the failure cases are explained:** for a lost game the moves are replayed. Going back from the end,
+each move of the loser is checked with a depth-6 search: after this move, could the winner force a win?
+The first move of that last losing stretch is the losing move. If the forced win was longer than the
+loser's depth, the loser could not see the trap ("trap beyond its search depth"). Otherwise the loser
+already saw that every move lost, so the real mistake came earlier, in a line longer than 6 plies
+(or, at its first move, the opening had already decided the game).
+
+## Web app
+
+The game can also be played in the browser. The web app uses exactly the same Python code as the
+Pygame window and the terminal game: `Game.play()` checks every move with `validate_move()`,
+`MinimaxPlayer` chooses the computer's moves, and every finished game is saved with `save_game()`
+(`source = 'human'`, with `ai_depth`). The Pygame and terminal versions still work as before.
+
+### Start it (one command)
+
+```bash
+python -m src.connect_four.web.app
+```
+
+Then open **http://127.0.0.1:5000** in your browser. Stop the server with Ctrl+C.
+Flask is in `requirements.txt` (`pip install -r requirements.txt`). Everything (fonts included)
+is stored in the project, so it also works without an internet connection.
+
+- Start screen: choose who goes first, then a level: **Easy** (depth 2), **Medium** (depth 4) or
+  **Hard** (depth 6). The depths are the constant `DIFFICULTY_DEPTHS` at the top of
+  `src/connect_four/web/app.py`, so they can be changed in one place.
+- Click a column (or press keys 1-7) to drop a disc. You are coral, the computer is yellow.
+- "New game" plays again at the same level, "Change difficulty" goes back to the start screen.
+  The score counter (You / Computer / Draws) counts the games of this browser session.
+
+### API
+
+| Request | Body (JSON) | Answer |
+|---|---|---|
+| `POST /api/new-game` | `difficulty`: `easy` / `medium` / `hard`, `starter`: `you` / `computer` | `game_id`, `board`, `depth`, `status`; if the computer starts also its first move (`ai_column`, `ai_row`, `ai_move_ms`) |
+| `POST /api/move` | `game_id`, `column` (1-7) | the new `board`, your move (`human_column`, `human_row`), the computer's answer (`ai_column`, `ai_row`, `ai_move_ms`), `status` (`playing`, `human_won`, `ai_won`, `draw`) and `winning_cells` (row, column; 0-based) |
+
+The board is 6 rows (row 0 = top) of 7 cells: 0 empty, 1 you, 2 the computer.
+Wrong input never crashes the server: a wrong or full column, a move after the game is over,
+an unknown game id or a second move while the computer is still thinking returns status 400
+with a clear message, for example `{"error": "Column 3 is full. Please choose another column."}`.
+
+Tests and test log:
+```bash
+python -m pytest tests/test_web_app.py -v
+python -m tests.run_week5_web_test_log      # writes tests/Week5_Web_Test_Log.csv
+```
+
+Screenshots (laptop and phone): `docs/web_screenshots/`.
+
 ## Data dictionary
 
 **games** – one row per game.
 
 | Column | Type | Meaning |
 |---|---|---|
-| game_id | INTEGER, primary key | 1-200 = baseline games, 1001 and up = match, human and eval games |
-| player1_type | TEXT | `RulePlayer` (baseline), `MinimaxPlayer` (matches, eval) or `Human` |
+| game_id | INTEGER, primary key | 1-200 = baseline games, 1001 and up = match, human, eval and experiment games |
+| player1_type | TEXT | `RulePlayer` (baseline), `MinimaxPlayer` (matches, eval) or `Human`; in experiment games the class of player 1 |
 | player2_type | TEXT | `RandomPlayer`, `RulePlayer` or `MinimaxPlayer` |
 | starting_player | INTEGER (1, 2) | which player made the first move |
 | winner | INTEGER (0, 1, 2) | 1 or 2 = that player won, 0 = draw |
 | num_moves | INTEGER (0-42) | number of moves in the game (= rows in `moves`) |
 | seed | INTEGER | random seed of the game (used by Random/RulePlayer) |
 | created_at | TEXT | date and time the game was saved |
-| source | TEXT | `baseline` (Week 2 synthetic), `match` (run_matches.py), `human` (window/terminal) or `eval` (Week 4 eval_matches.py) |
-| ai_depth | INTEGER or empty | search depth of the MinimaxPlayer; empty for games without the AI |
+| source | TEXT | `baseline` (Week 2 synthetic), `match` (run_matches.py), `human` (window/terminal), `eval` (Week 4 eval_matches.py) or `experiment` (Week 5) |
+| ai_depth | INTEGER or empty | search depth of the MinimaxPlayer; empty for games without the AI. In an experiment game with two AIs it is player 1's depth (both depths are in `experiment_games`) |
 
 **moves** – one row per move.
 
@@ -202,7 +311,17 @@ python -m tests.run_week4_test_log      # writes tests/Week4_Test_Log.csv
 | player | INTEGER (1, 2) | who played the move |
 | column_played | INTEGER (0-6) | column index (shown as 1-7 on screen) |
 | row_landed | INTEGER (0-5) | row where the disc landed (0 = top) |
-| move_time_ms | REAL or empty | how long the computer player took to choose; empty for human moves and baseline games |
+| move_time_ms | REAL or empty | how long the computer player took to choose; empty for human moves, baseline games and the 4 opening moves of a tournament game |
+
+**experiment_games** – Week 5: one row per experiment game.
+
+| Column | Type | Meaning |
+|---|---|---|
+| game_id | INTEGER, primary key, foreign key → games | the game (deleted with the game) |
+| stage | TEXT | `tournament` or `vs_random` |
+| opening_id | INTEGER or empty | id in `data/week5_openings.json`; empty for games against RandomPlayer |
+| method1, method2 | TEXT | method of player 1 (X) and player 2 (O): `RulePlayer`, `Minimax d2`, `Minimax d4`, `Minimax d6` or `RandomPlayer` |
+| depth1, depth2 | INTEGER or empty | search depth of player 1 and player 2; empty for RulePlayer and RandomPlayer |
 
 **uci_positions** – cleaned UCI Connect-4 positions.
 
@@ -214,20 +333,21 @@ python -m tests.run_week4_test_log      # writes tests/Week4_Test_Log.csv
 
 An existing Week 2 database gets the new columns (`source`, `ai_depth`, `move_time_ms`)
 automatically the first time it is opened; old games become `source = 'baseline'`.
-A Week 3 database is also upgraded automatically so that `source` accepts `'eval'`: SQLite cannot
-change a CHECK rule, so the `games` table is copied into a new table with the new rule
-(all rows and game_ids stay the same).
+A Week 3 or Week 4 database is also upgraded automatically so that `source` accepts `'eval'` and
+`'experiment'`: SQLite cannot change a CHECK rule, so the `games` table is copied into a new table
+with the new rule (all rows and game_ids stay the same).
 
 ## Project structure
 
 ```
 ConnectFour-AI_Project/
   data/
-    schema.sql              SQLite schema (games, moves, uci_positions)
+    schema.sql              SQLite schema (games, moves, experiment_games, uci_positions)
     connect_four.db         created by the scripts (not in git)
     raw/connect-4.data      original UCI file, unchanged (plus connect-4.names)
     exports/                CSV exports: games, moves, uci_positions, baseline_summary, week3_matches
     puzzles.json            20 hand-made tactical puzzles (Week 4)
+    week5_openings.json     50 opening positions of the Week 5 tournament (moves and board)
     playtest_template.csv   empty playtest form; copy to playtest.csv and fill in
   src/connect_four/
     board.py                game logic (board, legal moves, drop, winner, draw, validate_move, printing)
@@ -251,14 +371,32 @@ ConnectFour-AI_Project/
       make_graphs.py        the five PNG graphs
       kpi_summary.py        KPI table
       run_week4.py          runs all of the above
+    experiment/             Week 5 experiment
+      methods.py            the four methods (RulePlayer, Minimax d2 / d4 / d6)
+      openings.py           make, check and load the 50 openings
+      games.py              tournament and vs-Random schedules, play and save the games
+      game_metrics.py       pair results, cross table, results vs Random, move times, raw games
+      positions.py          puzzles and UCI positions for every method
+      failures.py           find and explain the games a MinimaxPlayer lost or drew
+      graphs.py             the four PNG graphs
+      run_week5.py          runs all of the above
+    web/                    web app
+      app.py                Flask API (new game, move) and the page; DIFFICULTY_DEPTHS
+      templates/index.html  the page
+      static/               style.css, app.js and the fonts (Fredoka, Nunito; SIL Open Font License)
   results/week4/            Week 4 CSV tables and PNG graphs
+  results/week5/            Week 5 CSV tables and PNG graphs
+  docs/web_screenshots/     screenshots of the web app
   tests/
     test_board.py, test_players.py, test_database.py, test_report.py      (Week 2)
     test_ai.py, test_validation.py, test_week3_database.py, test_gui.py   (Week 3)
     test_week4_metrics.py, test_week4_puzzles.py, test_week4_evaluation.py (Week 4)
+    test_week5_experiment.py, test_web_app.py                               (Week 5)
     run_test_log.py         writes Week2_Test_Log.csv
     run_week3_test_log.py   writes Week3_Test_Log.csv
     run_week4_test_log.py   writes Week4_Test_Log.csv
+    run_week5_test_log.py   writes Week5_Test_Log.csv
+    run_week5_web_test_log.py writes Week5_Web_Test_Log.csv
   pytest.ini                lets pytest find the src package
   requirements.txt
 ```

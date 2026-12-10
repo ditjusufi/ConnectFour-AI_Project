@@ -1,0 +1,14 @@
+test_id,category,description,input,expected_result,actual_result,status,date
+W01,New game,New game for each difficulty uses the right depth,"easy, medium, hard; you start","easy=2, medium=4, hard=6, empty_boards=True","easy=2, medium=4, hard=6, empty_boards=True",PASS,2026-12-10
+W02,New game,When the computer starts it plays the first disc,"medium, computer starts","discs=1, ai_disc_on_bottom_row=True","discs=1, ai_disc_on_bottom_row=True",PASS,2026-12-10
+W03,Move,A valid move returns a board with 2 more discs,column 4 on an empty board,"discs_before=0, discs_after=2, status=playing","discs_before=0, discs_after=2, status=playing",PASS,2026-12-10
+W04,Invalid input,Column outside the board,column 9,400: Column 9 is outside the board. Please choose a column from 1 to 7.,400: Column 9 is outside the board. Please choose a column from 1 to 7.,PASS,2026-12-10
+W05,Invalid input,Column that is not a number,column 'abc',400: 'abc' is not a number. Please enter a number from 1 to 7.,400: 'abc' is not a number. Please enter a number from 1 to 7.,PASS,2026-12-10
+W06,Invalid input,Full column,column 1 with 6 discs,400: Column 1 is full. Please choose another column.,400: Column 1 is full. Please choose another column.,PASS,2026-12-10
+W07,Invalid input,Move after the game is over,human already has four in column 1,400: The game is already over.,400: The game is already over.,PASS,2026-12-10
+W08,Invalid input,Unknown game id,game_id 'not-a-game',400: Unknown game. Please start a new game.,400: Unknown game. Please start a new game.,PASS,2026-12-10
+W09,Invalid input,Unknown difficulty,difficulty 'expert',"400: Please choose a difficulty: easy, medium or hard.","400: Please choose a difficulty: easy, medium or hard.",PASS,2026-12-10
+W10,Invalid input,Second move while the computer is still thinking,move while the game is locked,"400: Please wait, the computer is still thinking.","400: Please wait, the computer is still thinking.",PASS,2026-12-10
+W11,AI,The AI never returns an illegal column,"9 full games, random human moves (seed 7)","games=9, illegal_ai_columns=0","games=9, illegal_ai_columns=0",PASS,2026-12-10
+W12,Database,A finished game is saved like the Pygame version,1 full game on medium,"saved_games=1, source=human, player2=MinimaxPlayer, ai_depth=4, moves_match=True","saved_games=1, source=human, player2=MinimaxPlayer, ai_depth=4, moves_match=True",PASS,2026-12-10
+W13,Page,"Page, CSS, JavaScript and fonts are served locally (works offline)","GET /, /static/...","status_codes=[200, 200, 200, 200, 200], outside_links=0","status_codes=[200, 200, 200, 200, 200], outside_links=0",PASS,2026-12-10

@@ -1,0 +1,7 @@
+method_a,method_b,games,a_wins,a_losses,draws,a_win_rate_pct,a_score,b_score,a_score_pct,a_score_pct_a_moves_next,a_score_pct_b_moves_next,avg_game_length
+RulePlayer,Minimax d2,100,4,96,0,4.0,4,96,4.0,6.0,2.0,22.06
+RulePlayer,Minimax d4,100,1,99,0,1.0,1,99,1.0,2.0,0.0,19.55
+RulePlayer,Minimax d6,100,1,99,0,1.0,1,99,1.0,2.0,0.0,18.99
+Minimax d2,Minimax d4,100,32,61,7,32.0,35.5,64.5,35.5,39.0,32.0,27.72
+Minimax d2,Minimax d6,100,27,73,0,27.0,27,73,27.0,24.0,30.0,25.89
+Minimax d4,Minimax d6,100,35,63,2,35.0,36.0,64.0,36.0,34.0,38.0,29.25

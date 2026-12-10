@@ -1,0 +1,33 @@
+method,category,puzzles,solved_pct
+RulePlayer,win_now,3,100.0
+RulePlayer,block_now,3,100.0
+RulePlayer,win_before_block,3,100.0
+RulePlayer,avoid_under_threat,3,80.33
+RulePlayer,double_threat,3,21.67
+RulePlayer,only_legal_column,3,100.0
+RulePlayer,near_full_board,2,76.0
+RulePlayer,all,20,82.9
+Minimax d2,win_now,3,100.0
+Minimax d2,block_now,3,100.0
+Minimax d2,win_before_block,3,100.0
+Minimax d2,avoid_under_threat,3,100.0
+Minimax d2,double_threat,3,66.67
+Minimax d2,only_legal_column,3,100.0
+Minimax d2,near_full_board,2,100.0
+Minimax d2,all,20,95.0
+Minimax d4,win_now,3,100.0
+Minimax d4,block_now,3,100.0
+Minimax d4,win_before_block,3,100.0
+Minimax d4,avoid_under_threat,3,100.0
+Minimax d4,double_threat,3,100.0
+Minimax d4,only_legal_column,3,100.0
+Minimax d4,near_full_board,2,100.0
+Minimax d4,all,20,100.0
+Minimax d6,win_now,3,100.0
+Minimax d6,block_now,3,100.0
+Minimax d6,win_before_block,3,100.0
+Minimax d6,avoid_under_threat,3,100.0
+Minimax d6,double_threat,3,100.0
+Minimax d6,only_legal_column,3,100.0
+Minimax d6,near_full_board,2,100.0
+Minimax d6,all,20,100.0
