@@ -1,0 +1,4 @@
+method,timed_moves,avg_ms,median_ms,p95_ms,max_ms,under_1s_pct
+Minimax d4,2929,15.123,11.624,36.258,115.072,100.0
+RulePlayer,1735,0.266,0.239,0.564,1.394,100.0
+RandomPlayer,994,0.004,0.003,0.006,0.042,100.0

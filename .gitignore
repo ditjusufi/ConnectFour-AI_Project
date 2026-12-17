@@ -1,7 +1,13 @@
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
 .vscode/
 
-# SQLite database: created by the scripts (generate_games, uci_preprocess)
 data/connect_four.db
+data/connect_four.db-journal
+data/raw/
+data/exports/
+
+results/*
+!results/final/

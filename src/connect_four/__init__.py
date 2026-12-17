@@ -1,1 +1,1 @@
-"""Connect Four AI project - Week 2: game logic, data and baseline players."""
+"""Connect Four: the game, the players, the Minimax AI, the data and the evaluation."""

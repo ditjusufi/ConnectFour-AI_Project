@@ -1,21 +1,24 @@
-"""Tests for the database, the synthetic dataset and the UCI preprocessing.
+"""The SQLite database: tables, rules, upgrades of older databases and saving games.
 
-Every test uses a temporary database in pytest's tmp_path, never data/connect_four.db.
+Every test uses a temporary database, never data/connect_four.db.
 """
 
 import sqlite3
 
-import pandas as pd
 import pytest
 
-from src.connect_four import database, uci_preprocess
-from src.connect_four.board import check_winner, create_board, drop_piece
-from src.connect_four.generate_games import generate_games
+from src.connect_four import database
+from src.connect_four.ai import MinimaxPlayer
+from src.connect_four.game import save_game, save_human_game
+from tests.helpers import finished_ai_game, raised
 
-RAW_FILE = uci_preprocess.RAW_DATA_PATH
-needs_raw_file = pytest.mark.skipif(
-    not RAW_FILE.exists(), reason="Run 'python -m src.connect_four.uci_preprocess' first to download the UCI file."
-)
+OLD_GAMES_TABLE = """
+    CREATE TABLE games (game_id INTEGER PRIMARY KEY, player1_type TEXT, player2_type TEXT,
+        starting_player INTEGER, winner INTEGER, num_moves INTEGER, seed INTEGER, created_at TEXT);
+    CREATE TABLE moves (move_id INTEGER PRIMARY KEY, game_id INTEGER, move_number INTEGER,
+        player INTEGER, column_played INTEGER, row_landed INTEGER);
+    INSERT INTO games VALUES (1, 'RulePlayer', 'RandomPlayer', 1, 1, 7, 43, '2026-11-26');
+"""
 
 
 @pytest.fixture
@@ -25,167 +28,140 @@ def conn(tmp_path):
     connection.close()
 
 
-@pytest.fixture(scope="module")
-def generated_db(tmp_path_factory):
-    db_path = tmp_path_factory.mktemp("games") / "games.db"
-    generate_games(db_path=db_path, export_dir=None)
-    return db_path
+def test_all_tables_are_created(check, conn):
+    """create_database makes the games, moves, experiment_games and uci_positions tables."""
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    check({"games", "moves", "experiment_games", "uci_positions"} <= tables, True)
 
 
-# ----------------------------------------------------------------- schema
-def test_all_three_tables_are_created(conn):
-    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    assert {"games", "moves", "uci_positions"} <= tables
+def test_foreign_keys_are_switched_on(check, conn):
+    """A move of a game that does not exist is rejected."""
+    check(conn.execute("PRAGMA foreign_keys").fetchone()[0], 1)
+    check(database.insert_move(conn, 999, 1, 1, 3, 5), False)
+    check(database.count_rows(conn, "moves"), 0)
 
 
-def test_foreign_keys_are_switched_on(conn):
-    assert conn.execute("PRAGMA foreign_keys").fetchone()[0] == 1
-    # A move for a game that does not exist is rejected.
-    assert database.insert_move(conn, 999, 1, 1, 3, 5) is False
-    assert database.count_rows(conn, "moves") == 0
-
-
-def test_check_constraints_reject_bad_values(conn):
+@pytest.mark.parametrize("player, column, row", [(3, 3, 5), (1, 7, 5), (1, 3, 6)],
+                         ids=["player_3", "column_7", "row_6"])
+def test_check_rules_reject_a_bad_move(check, conn, player, column, row):
+    """The CHECK rules refuse a move with a wrong player, column or row."""
     game_id = database.insert_game(conn, "RulePlayer", "RandomPlayer", 1, 0, 0, 42)
-    assert database.insert_move(conn, game_id, 1, 3, 3, 5) is False   # player 3
-    assert database.insert_move(conn, game_id, 1, 1, 7, 5) is False   # column 7
-    assert database.insert_move(conn, game_id, 1, 1, 3, 6) is False   # row 6
-    with pytest.raises(sqlite3.IntegrityError):
-        database.insert_game(conn, "RulePlayer", "RandomPlayer", 1, 5, 10, 42)   # winner 5
-    with pytest.raises(sqlite3.IntegrityError):
-        database.insert_game(conn, "RulePlayer", "RandomPlayer", 1, 0, -1, 42)   # num_moves -1
+    check(database.insert_move(conn, game_id, 1, player, column, row), False)
 
 
-# ----------------------------------------------------------------- DUPLICATE
-def test_duplicate_move_is_rejected_and_only_one_row_remains(conn, capsys):
+@pytest.mark.parametrize("winner, num_moves", [(5, 10), (0, -1), (0, 43)], ids=["winner_5", "moves_minus_1", "moves_43"])
+def test_check_rules_reject_a_bad_game(check, conn, winner, num_moves):
+    """The CHECK rules refuse a game with a wrong winner or number of moves."""
+    check(raised(lambda: database.insert_game(conn, "RulePlayer", "RandomPlayer", 1, winner, num_moves, 42)),
+          "IntegrityError")
+
+
+def test_duplicate_move_is_rejected_and_one_row_remains(check, conn, capsys):
+    """The same move inserted twice: the second is rejected with a message, one row is kept."""
     game_id = database.insert_game(conn, "RulePlayer", "RandomPlayer", 1, 0, 1, 42)
-    assert database.insert_move(conn, game_id, 1, 1, 3, 5) is True
-    assert database.insert_move(conn, game_id, 1, 1, 3, 5) is False
-    assert "duplicate move" in capsys.readouterr().out
-    assert database.count_rows(conn, "moves") == 1
+    check((database.insert_move(conn, game_id, 1, 1, 3, 5), database.insert_move(conn, game_id, 1, 1, 3, 5)),
+          (True, False))
+    check("duplicate move" in capsys.readouterr().out, True)
+    check(database.count_rows(conn, "moves"), 1)
 
 
-def test_generating_the_dataset_twice_still_gives_exactly_200_games(tmp_path):
-    db_path = tmp_path / "twice.db"
-    generate_games(db_path=db_path, export_dir=None)
-    conn = database.connect(db_path)
-    first_moves = [tuple(row) for row in conn.execute("SELECT * FROM moves")]
-    conn.close()
-
-    generate_games(db_path=db_path, export_dir=None)
-    conn = database.connect(db_path)
-    assert database.count_rows(conn, "games") == 200
-    second_moves = [tuple(row) for row in conn.execute("SELECT * FROM moves")]
-    conn.close()
-    assert first_moves == second_moves  # same seeds -> exactly the same games
-
-
-def test_generating_games_again_keeps_uci_positions(tmp_path):
-    db_path = tmp_path / "keep_uci.db"
-    conn = database.create_database(db_path)
-    database.insert_uci_positions(conn, [("0" * 41 + "1", "win"), ("0" * 41 + "2", "loss")])
-    conn.close()
-
-    generate_games(db_path=db_path, export_dir=None)
-    generate_games(db_path=db_path, export_dir=None)
-
-    conn = database.connect(db_path)
-    assert database.count_rows(conn, "uci_positions") == 2   # UCI rows are still there
-    assert database.count_rows(conn, "games") == 200        # games were rebuilt, not doubled
-    conn.close()
-
-
-# ----------------------------------------------------------------- synthetic dataset
-def test_dataset_has_100_games_per_starting_player(generated_db):
-    conn = database.connect(generated_db)
-    counts = dict(conn.execute(
-        "SELECT starting_player, COUNT(*) FROM games GROUP BY starting_player").fetchall())
-    conn.close()
-    assert counts == {1: 100, 2: 100}
-
-
-def test_every_game_has_valid_result_and_num_moves_matches_moves_table(generated_db):
-    conn = database.connect(generated_db)
-    games = database.get_games(conn)
-    assert len(games) == 200
-    for game in games:
-        moves = database.get_moves(conn, game["game_id"])
-        assert game["winner"] in (0, 1, 2)
-        assert game["num_moves"] == len(moves)
-        assert moves[0]["player"] == game["starting_player"]
-        # Replay the moves: rows must match, players must alternate, winner must match.
-        board = create_board()
-        for i, move in enumerate(moves):
-            assert move["move_number"] == i + 1
-            if i > 0:
-                assert move["player"] != moves[i - 1]["player"]
-            assert drop_piece(board, move["column_played"], move["player"]) == move["row_landed"]
-            if i < len(moves) - 1:
-                assert check_winner(board) == 0  # nobody won before the last move
-        assert check_winner(board) == game["winner"]
-    conn.close()
-
-
-def test_export_writes_csv_with_all_rows(generated_db, tmp_path):
-    conn = database.connect(generated_db)
-    assert database.export_table_to_csv(conn, "games", tmp_path / "games.csv") == 200
-    conn.close()
-    assert len(pd.read_csv(tmp_path / "games.csv")) == 200
-
-
-# ----------------------------------------------------------------- UCI preprocessing
-def test_uci_mapping_and_board_orientation():
-    # UCI order is a1..a6, b1..b6, ... with row 1 at the BOTTOM.
-    cells = ["b"] * 42
-    cells[0] = "x"   # a1 -> bottom-left  -> our board[5][0]
-    cells[5] = "o"   # a6 -> top-left     -> our board[0][0]
-    cells[36] = "o"  # g1 -> bottom-right -> our board[5][6]
-    df = pd.DataFrame([cells + ["win"]], columns=uci_preprocess.ALL_COLUMN_NAMES)
-    mapped = uci_preprocess.map_cells(df)
-    board = uci_preprocess.uci_row_to_board(list(mapped.iloc[0][uci_preprocess.CELL_NAMES]))
-    assert board[5][0] == 1 and board[0][0] == 2 and board[5][6] == 2
-    assert sum(cell != 0 for row in board for cell in row) == 3
-
-
-def test_missing_value_check_finds_a_missing_cell():
-    df = pd.DataFrame([["b"] * 42 + ["win"]], columns=uci_preprocess.ALL_COLUMN_NAMES)
-    df.iloc[0, 3] = None
-    assert uci_preprocess.count_missing_values(df) == (1, 0)
-
-
-def test_uci_positions_rejects_a_duplicate_board(conn):
+def test_uci_positions_rejects_a_duplicate_board(check, conn):
+    """The same board cannot be stored twice in uci_positions."""
     conn.execute("INSERT INTO uci_positions (board_string, outcome) VALUES (?, ?)", ("0" * 42, "win"))
-    with pytest.raises(sqlite3.IntegrityError):
-        conn.execute("INSERT INTO uci_positions (board_string, outcome) VALUES (?, ?)", ("0" * 42, "loss"))
+    check(raised(lambda: conn.execute("INSERT INTO uci_positions (board_string, outcome) VALUES (?, ?)",
+                                      ("0" * 42, "loss"))), "IntegrityError")
 
 
-@pytest.fixture(scope="module")
-def uci_result(tmp_path_factory):
-    db_path = tmp_path_factory.mktemp("uci") / "uci.db"
-    summary = uci_preprocess.preprocess(RAW_FILE, db_path, export_path=None, verbose=False)
-    return summary, db_path
+def test_deleting_games_of_one_source_removes_their_moves(check, conn):
+    """delete_games removes the games of one source and, by cascade, their moves only."""
+    kept = database.insert_game(conn, "RulePlayer", "RandomPlayer", 1, 0, 1, 1, source="baseline")
+    gone = database.insert_game(conn, "MinimaxPlayer", "RandomPlayer", 1, 0, 1, 2, source="eval",
+                                game_id=database.next_game_id(conn), ai_depth=4)
+    database.insert_move(conn, kept, 1, 1, 3, 5)
+    database.insert_move(conn, gone, 1, 1, 3, 5)
+    database.delete_games(conn, "eval")
+    check([r["game_id"] for r in database.get_games(conn)], [kept])
+    check(database.count_rows(conn, "moves"), 1)
+    check(gone, database.FIRST_EXTRA_GAME_ID)
 
 
-@needs_raw_file
-def test_uci_preprocessing_reports_zero_missing_values(uci_result):
-    summary, _ = uci_result
-    assert summary["missing_values"] == 0
-    assert summary["unexpected_values"] == 0
+def test_unknown_table_name_is_refused(check, conn):
+    """count_rows only accepts the known table names."""
+    check(raised(lambda: database.count_rows(conn, "players")), "ValueError")
 
 
-@needs_raw_file
-def test_uci_boards_have_gravity_and_four_discs_per_player(uci_result):
-    summary, _ = uci_result
-    assert summary["boards_with_floating_discs"] == 0
-    assert summary["boards_not_4_and_4"] == 0
-
-
-@needs_raw_file
-def test_no_duplicate_rows_remain_in_uci_positions(uci_result):
-    summary, db_path = uci_result
+def test_saved_game_has_its_source_depth_and_move_times(check, tmp_path):
+    """save_game stores the game as 'human' with ai_depth; only the computer's moves have a time."""
+    db_path = tmp_path / "save.db"
+    game = finished_ai_game()
+    game_id, warning = save_game(game, "Human", "MinimaxPlayer", seed=1, ai_depth=4, db_path=db_path)
     conn = database.connect(db_path)
-    total, distinct = conn.execute(
-        "SELECT COUNT(*), COUNT(DISTINCT board_string) FROM uci_positions").fetchone()
+    row, moves = database.get_game(conn, game_id), database.get_moves(conn, game_id)
     conn.close()
-    assert total == distinct == summary["rows_after_cleaning"]
-    assert total == summary["rows_loaded"] - summary["duplicate_rows_removed"] - summary["conflicting_rows_removed"]
+    check((warning, game_id >= database.FIRST_EXTRA_GAME_ID), (None, True))
+    check((row["source"], row["ai_depth"], row["num_moves"]), ("human", 4, len(game.moves)))
+    check({m["move_time_ms"] for m in moves if m["player"] == 1}, {None})
+    check({m["move_time_ms"] for m in moves if m["player"] == 2}, {5.0})
+
+
+def test_save_human_game_stores_the_level_depth(check, tmp_path):
+    """save_human_game stores Human vs MinimaxPlayer with the depth of the computer."""
+    db_path = tmp_path / "human.db"
+    game_id, warning = save_human_game(finished_ai_game(), MinimaxPlayer(6), db_path)
+    conn = database.connect(db_path)
+    row = database.get_game(conn, game_id)
+    conn.close()
+    check((warning, row["player1_type"], row["player2_type"], row["ai_depth"], row["seed"]),
+          (None, "Human", "MinimaxPlayer", 6, 0))
+
+
+def test_game_still_finishes_when_the_database_fails(check, tmp_path, monkeypatch):
+    """If saving fails the game is still over and save_game returns a warning instead of crashing."""
+    def broken_insert_game(*args, **kwargs):
+        raise sqlite3.OperationalError("disk I/O error")
+
+    monkeypatch.setattr(database, "insert_game", broken_insert_game)
+    game = finished_ai_game()
+    game_id, warning = save_game(game, "Human", "MinimaxPlayer", 1, ai_depth=4, db_path=tmp_path / "fake.db")
+    check((game.is_over, game_id), (True, None))
+    check(warning, "Warning: the game was not saved to the database (disk I/O error).")
+
+
+def test_database_that_cannot_be_opened_gives_a_warning(check, tmp_path):
+    """A folder instead of a database file gives a warning, no crash."""
+    game_id, warning = save_game(finished_ai_game(), "Human", "MinimaxPlayer", 1, db_path=tmp_path)
+    check((game_id, warning.startswith("Warning: the game was not saved")), (None, True))
+
+
+def test_oldest_database_gets_the_added_columns(check, tmp_path):
+    """A database without source, ai_depth and move_time_ms gets these columns when it is opened."""
+    db_path = tmp_path / "old.db"
+    conn = sqlite3.connect(db_path)
+    conn.executescript(OLD_GAMES_TABLE)
+    conn.close()
+    conn = database.connect(db_path)
+    game = database.get_game(conn, 1)
+    move_columns = [row[1] for row in conn.execute("PRAGMA table_info(moves)")]
+    conn.close()
+    check((game["source"], game["ai_depth"], "move_time_ms" in move_columns), ("baseline", None, True))
+
+
+@pytest.mark.parametrize("old_check", database.OLDER_SOURCE_CHECKS, ids=["three_sources", "four_sources"])
+def test_older_source_rule_is_widened_and_rows_are_kept(check, tmp_path, old_check):
+    """A games table with an older CHECK rule on source accepts every source after opening, keeping all rows."""
+    db_path = tmp_path / "older.db"
+    conn = sqlite3.connect(db_path)
+    conn.executescript(database.SCHEMA_PATH.read_text(encoding="utf-8").replace(database.SOURCE_CHECK, old_check))
+    conn.execute("INSERT INTO games VALUES (1001, 'Human', 'MinimaxPlayer', 1, 2, 1, 7, 'x', 'human', 4)")
+    conn.execute("INSERT INTO moves (game_id, move_number, player, column_played, row_landed) VALUES (1001, 1, 1, 3, 5)")
+    conn.commit()
+    check(raised(lambda: conn.execute("INSERT INTO games VALUES (1002, 'a', 'b', 1, 0, 0, 1, 'x', 'experiment', 4)")),
+          "IntegrityError")
+    conn.close()
+    conn = database.connect(db_path)
+    conn.execute("INSERT INTO games VALUES (1002, 'a', 'b', 1, 0, 0, 1, 'x', 'experiment', 4)")
+    check([tuple(r) for r in conn.execute("SELECT game_id, source FROM games ORDER BY game_id")],
+          [(1001, "human"), (1002, "experiment")])
+    check((database.count_rows(conn, "moves"), conn.execute("PRAGMA foreign_key_check").fetchall()), (1, []))
+    check(database.insert_move(conn, 9999, 1, 1, 3, 5), False)
+    conn.close()

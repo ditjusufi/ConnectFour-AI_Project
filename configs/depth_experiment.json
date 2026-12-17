@@ -1,0 +1,13 @@
+{
+  "name": "depth_experiment",
+  "description": "RulePlayer and Minimax depth 2, 4 and 6 on the same openings, opponents, puzzles and UCI positions.",
+  "database": "data/connect_four.db",
+  "out": "results/depth_experiment",
+  "stages": ["matches", "tournament", "puzzles", "uci", "failures", "graphs"],
+  "methods": ["RulePlayer", "Minimax d2", "Minimax d4", "Minimax d6"],
+  "matches": {"opponents": {"RandomPlayer": 10000}, "games_per_starter": 100, "include_baseline": true},
+  "tournament": {"openings_file": "data/openings.json", "openings": 50, "seed": 50000},
+  "puzzles": {"file": "data/puzzles.json", "tries": 100, "seed": 1000},
+  "uci": {"sample_file": "data/uci_sample_ids.csv", "threshold": 50},
+  "failures": {"analysis_depth": 6}
+}

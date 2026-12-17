@@ -1,0 +1,5 @@
+matchup,method,opponent,games,wins,losses,draws,win_rate_pct,win_rate_method_starts_pct,win_rate_opponent_starts_pct,illegal_moves,illegal_move_rate_pct,avg_game_length,shortest_game,longest_game,timed_moves,avg_move_ms,median_move_ms,p95_move_ms,max_move_ms,moves_under_1s_pct
+Minimax d2 vs RandomPlayer,Minimax d2,RandomPlayer,200,200,0,0,100.0,100.0,100.0,0,0.0,13.02,8,28,1352,1.07,0.93,2.18,7.48,100.0
+Minimax d4 vs RandomPlayer,Minimax d4,RandomPlayer,200,200,0,0,100.0,100.0,100.0,0,0.0,10.44,7,26,1094,12.71,9.12,32.62,110.35,100.0
+Minimax d6 vs RandomPlayer,Minimax d6,RandomPlayer,200,200,0,0,100.0,100.0,100.0,0,0.0,10.74,7,28,1124,135.48,81.74,369.07,3589.9,99.47
+RulePlayer vs RandomPlayer (baseline),RulePlayer,RandomPlayer,200,193,7,0,96.5,98.0,95.0,0,0.0,18.14,7,42,0,,,,,

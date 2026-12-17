@@ -1,0 +1,13 @@
+{
+  "name": "quick",
+  "description": "A small and fast run on the demo data in data/demo (under 1 minute), for demos and CI.",
+  "database": "demo",
+  "out": "results/quick",
+  "stages": ["matches", "tournament", "puzzles", "uci", "playtest", "failures", "graphs"],
+  "methods": ["RulePlayer", "Minimax d2", "Minimax d4"],
+  "matches": {"opponents": {"RandomPlayer": 10000, "RulePlayer": 20000}, "games_per_starter": 2, "include_baseline": true},
+  "tournament": {"openings_file": "data/openings.json", "openings": 2, "seed": 50000},
+  "puzzles": {"file": "data/puzzles.json", "tries": 10, "seed": 1000},
+  "uci": {"sample_size": 30, "seed": 42, "threshold": 50},
+  "failures": {"analysis_depth": 4}
+}

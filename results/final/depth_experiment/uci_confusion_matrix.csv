@@ -1,0 +1,13 @@
+model,true_outcome,predicted_win,predicted_loss,predicted_draw
+Minimax d2,win,0,0,1975
+Minimax d2,loss,0,0,739
+Minimax d2,draw,0,0,286
+Minimax d4,win,155,0,1820
+Minimax d4,loss,0,0,739
+Minimax d4,draw,0,0,286
+Minimax d6,win,171,0,1804
+Minimax d6,loss,0,0,739
+Minimax d6,draw,0,0,286
+Always win (baseline),win,1975,0,0
+Always win (baseline),loss,739,0,0
+Always win (baseline),draw,286,0,0

@@ -1,74 +1,77 @@
-"""Week 3 tests for validate_move (board.py) and the Game class (game.py)."""
+"""Checking what a person types: validate_move, and the terminal game with bad input."""
+
+import itertools
+import sqlite3
 
 import pytest
 
+from src.connect_four import database, play_terminal
 from src.connect_four.board import create_board, drop_piece, validate_move
-from src.connect_four.game import Game
+from tests.helpers import board_with
 
 ASK_NUMBER = "Please enter a column number from 1 to 7."
 
 
-def full_column_board(col=2):
+def outside(column):
+    return f"Column {column} is outside the board. Please choose a column from 1 to 7."
+
+
+@pytest.mark.parametrize("column, index", [("1", 0), (" 4 ", 3), (7, 6)], ids=["text_1", "spaces_4", "int_7"])
+def test_columns_1_to_7_are_accepted(check, column, index):
+    """Columns 1-7 are accepted as text (with spaces) or numbers and turned into 0-6."""
+    check(validate_move(create_board(), column), (index, None))
+
+
+@pytest.mark.parametrize("column, message", [
+    pytest.param("a", "'a' is not a number. Please enter a number from 1 to 7.", id="letter"),
+    pytest.param("3.5", "'3.5' is not a number. Please enter a number from 1 to 7.", id="decimal"),
+    pytest.param("", ASK_NUMBER, id="empty"),
+    pytest.param("   ", ASK_NUMBER, id="spaces"),
+    pytest.param(None, ASK_NUMBER, id="none"),
+    pytest.param(-1, outside(-1), id="minus_1"),
+    pytest.param(0, outside(0), id="0"),
+    pytest.param(8, outside(8), id="8"),
+])
+def test_bad_input_is_rejected_with_a_clear_message(check, column, message):
+    """Letters, empty input and columns outside 1-7 get a clear message."""
+    check(validate_move(create_board(), column), (None, message))
+
+
+def test_full_column_is_rejected(check):
+    """A move in a full column is rejected."""
     board = create_board()
     for i in range(6):
-        drop_piece(board, col, 1 + i % 2)
-    return board
+        drop_piece(board, 2, 1 + i % 2)
+    check(validate_move(board, "3"), (None, "Column 3 is full. Please choose another column."))
 
 
-# ----------------------------------------------------------------- NORMAL
-@pytest.mark.parametrize("column, expected_index", [("1", 0), (" 4 ", 3), (7, 6)])
-def test_validate_move_accepts_columns_1_to_7(column, expected_index):
-    assert validate_move(create_board(), column) == (expected_index, None)
+def test_move_after_the_game_is_over_is_rejected(check):
+    """No move is accepted after someone has four in a row."""
+    check(validate_move(board_with([(c, 1) for c in range(4)]), "5"), (None, "The game is already over."))
 
 
-def test_game_switches_player_and_records_the_move():
-    game = Game(starting_player=2)
-    assert game.play("4", move_time_ms=12.5) is None
-    assert game.current_player == 1
-    assert game.moves == [{"move_number": 1, "player": 2, "column": 3, "row": 5, "move_time_ms": 12.5}]
+def test_terminal_game_survives_bad_input_and_a_failed_save(check, tmp_path, monkeypatch, capsys):
+    """The terminal game asks again after bad answers and still ends when saving fails."""
+    def broken_create_database(*args, **kwargs):
+        raise sqlite3.OperationalError("unable to open database file")
+
+    monkeypatch.setattr(database, "create_database", broken_create_database)
+    menu = ["expert", "x", "easy", "maybe", "you"]
+    moves = itertools.cycle(["a", "", "9", "0", "1", "2", "3", "4", "5", "6", "7"])
+    answers = itertools.chain(menu, moves)
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+    game = play_terminal.play(db_path=tmp_path / "unused.db")
+    out = capsys.readouterr().out
+    check(game.is_over, True)
+    check(out.count("Please type one of"), 3)
+    check(["'a' is not a number" in out, outside(9) in out, ASK_NUMBER in out], [True, True, True])
+    check("Warning: the game was not saved to the database (unable to open database file)." in out, True)
 
 
-def test_game_detects_win_and_highlights_four_cells():
-    game = Game()
-    for column in ["1", "2", "1", "2", "1", "2", "1"]:
-        assert game.play(column) is None
-    assert game.is_over and game.winner == 1
-    assert game.winning_cells() == [(2, 0), (3, 0), (4, 0), (5, 0)]
-
-
-# ----------------------------------------------------------------- INVALID
-@pytest.mark.parametrize("column, message", [
-    ("a", "'a' is not a number. Please enter a number from 1 to 7."),
-    ("", ASK_NUMBER),
-    ("   ", ASK_NUMBER),
-    (None, ASK_NUMBER),
-    (-1, "Column -1 is outside the board. Please choose a column from 1 to 7."),
-    (0, "Column 0 is outside the board. Please choose a column from 1 to 7."),
-    (8, "Column 8 is outside the board. Please choose a column from 1 to 7."),
-    ("3.5", "'3.5' is not a number. Please enter a number from 1 to 7."),
-])
-def test_validate_move_rejects_bad_input_with_clear_message(column, message):
-    assert validate_move(create_board(), column) == (None, message)
-
-
-def test_validate_move_rejects_a_full_column():
-    assert validate_move(full_column_board(2), "3") == (None, "Column 3 is full. Please choose another column.")
-
-
-def test_validate_move_rejects_a_move_after_the_game_is_over():
-    board = create_board()
-    for col in range(4):
-        drop_piece(board, col, 1)
-    assert validate_move(board, "5") == (None, "The game is already over.")
-
-
-def test_invalid_move_does_not_change_the_board_or_the_turn():
-    game = Game()
-    before = [row[:] for row in game.board]
-    assert game.play("x") is not None
-    assert game.board == before and game.current_player == 1 and game.moves == []
-
-
-def test_game_with_invalid_starting_player_raises_value_error():
-    with pytest.raises(ValueError):
-        Game(starting_player=3)
+def test_terminal_game_quits_cleanly_on_q(check, tmp_path, monkeypatch, capsys):
+    """Typing q stops the game without an error and without saving."""
+    answers = iter(["easy", "you", "q"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+    check(play_terminal.play(db_path=tmp_path / "q.db"), None)
+    check("Game stopped." in capsys.readouterr().out, True)
+    check((tmp_path / "q.db").exists(), False)

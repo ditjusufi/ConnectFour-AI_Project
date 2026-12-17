@@ -8,7 +8,7 @@ const DROP_MS = 560;
 const MIN_THINK_MS = 650;
 const TOAST_MS = 2800;
 const RESULT_DELAY_MS = 1100;
-const LEVEL_NAMES = { easy: "Easy", medium: "Medium", hard: "Hard" };
+const LEVELS = { easy: ["Easy", 1], medium: ["Medium", 2], hard: ["Hard", 3] };
 const RESULT_TEXT = {
   human_won: "You win! Fantastic moves!",
   ai_won: "I win this time! Fancy a rematch?",
@@ -33,6 +33,7 @@ const state = {
   difficulty: "easy",
   starter: "you",
   status: "playing",
+  lastMove: null,
   busy: false,
   scores: JSON.parse(sessionStorage.getItem("scores") || '{"you":0,"computer":0,"draws":0}'),
 };
@@ -42,7 +43,6 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let toastTimer = null;
 let resultTimer = null;
 
-// ------------------------------------------------------------------ server
 async function post(url, body) {
   try {
     const response = await fetch(url, {
@@ -57,7 +57,6 @@ async function post(url, body) {
   }
 }
 
-// ------------------------------------------------------------------ board
 function buildBoard() {
   const cells = $("cells");
   const columns = $("columns");
@@ -123,6 +122,13 @@ function drawBoard(board) {
   }
 }
 
+function markLastMove(row, col) {
+  document.querySelectorAll(".disc.last").forEach((disc) => disc.classList.remove("last"));
+  state.lastMove = [row, col];
+  const disc = $(`cell-${row}-${col}`).firstChild;
+  if (disc) disc.classList.add("last");
+}
+
 function lowestEmptyRow(col) {
   for (let row = ROWS - 1; row >= 0; row--) {
     if (state.board[row][col] === 0) return row;
@@ -142,7 +148,6 @@ function canPlay() {
   return state.gameId !== null && !state.busy && state.status === "playing";
 }
 
-// ------------------------------------------------------------------ messages
 function setStatus(kind, text) {
   const status = $("status");
   status.className = `status ${kind}`;
@@ -191,6 +196,13 @@ function hideResult() {
   $("result").hidden = true;
 }
 
+function showLevel(difficulty) {
+  const [name, pips] = LEVELS[difficulty];
+  $("level-name").textContent = name;
+  $("level-badge").className = `badge ${difficulty}`;
+  $("level-badge").querySelector(".pips").replaceChildren(...Array.from({ length: pips }, () => document.createElement("i")));
+}
+
 function showScores() {
   $("score-you").textContent = state.scores.you;
   $("score-computer").textContent = state.scores.computer;
@@ -214,11 +226,15 @@ function confetti() {
   setTimeout(() => box.replaceChildren(), 4800);
 }
 
-// ------------------------------------------------------------------ game flow
 function applyResult(data) {
   state.board = data.board;
   state.status = data.status;
   drawBoard(data.board);
+  if (data.ai_column) {
+    markLastMove(data.ai_row, data.ai_column - 1);
+  } else if (data.human_column) {
+    markLastMove(data.human_row, data.human_column - 1);
+  }
   if (data.status === "playing") {
     setStatus("playing", "Your turn!");
     return;
@@ -239,6 +255,7 @@ function applyResult(data) {
 async function dropComputerDisc(data) {
   if (data.ai_column === null || data.ai_column === undefined) return;
   placeDisc(data.ai_row, data.ai_column - 1, COMPUTER, true);
+  markLastMove(data.ai_row, data.ai_column - 1);
   await sleep(reducedMotion.matches ? 0 : DROP_MS);
 }
 
@@ -256,8 +273,8 @@ async function startGame(difficulty) {
   state.gameId = data.game_id;
   state.board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
   state.status = "playing";
-  $("level-badge").textContent = LEVEL_NAMES[difficulty];
-  $("level-badge").className = `badge ${difficulty}`;
+  state.lastMove = null;
+  showLevel(difficulty);
   $("start-screen").hidden = true;
   $("game-screen").hidden = false;
   buildBoard();
@@ -272,13 +289,15 @@ async function startGame(difficulty) {
 }
 
 async function play(col) {
-  if (state.gameId === null || state.busy || $("game-screen").hidden) return;
+  if (state.gameId === null || state.busy || $("game-screen").hidden || $("help").open) return;
   state.busy = true;
   showGhost(null);
+  const previous = state.lastMove;
   const row = state.status === "playing" ? lowestEmptyRow(col) : null;
   if (row !== null) {
     state.board[row][col] = HUMAN;
     placeDisc(row, col, HUMAN, true);
+    markLastMove(row, col);
     setStatus("thinking", "Hmm, let me think");
   }
   const [result] = await Promise.all([
@@ -289,6 +308,7 @@ async function play(col) {
     if (row !== null) {
       state.board[row][col] = 0;
       $(`cell-${row}-${col}`).replaceChildren();
+      if (previous) markLastMove(...previous);
       setStatus("playing", "Your turn!");
     }
     state.busy = false;
@@ -300,7 +320,6 @@ async function play(col) {
   applyResult(result.data);
 }
 
-// ------------------------------------------------------------------ buttons and keys
 document.querySelectorAll(".toggle-option").forEach((option) => {
   option.addEventListener("click", () => {
     state.starter = option.dataset.starter;
@@ -332,7 +351,14 @@ $("change-level").addEventListener("click", () => {
   $("start-screen").hidden = false;
 });
 
+$("help-button").addEventListener("click", () => $("help").showModal());
+
+$("help").addEventListener("click", (event) => {
+  if (event.target === $("help")) $("help").close();
+});
+
 document.addEventListener("keydown", (event) => {
+  if ($("help").open) return;
   if (event.key === "Escape") hideResult();
   const number = Number(event.key);
   if (Number.isInteger(number) && number >= 1 && number <= COLS && !event.ctrlKey && !event.altKey && !event.metaKey) {

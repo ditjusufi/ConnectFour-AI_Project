@@ -1,7 +1,7 @@
-"""One game of Connect Four: turns, move checking, result and saving.
+"""One game of Connect Four: turns, move checking, the result and saving.
 
-The GUI, the terminal game and run_matches.py all use this module, so every move
-(from a human or a computer player) is checked by validate_move before it is played.
+Every interface (web app, terminal) and every script (dataset, evaluation) plays through
+the Game class, so every move is checked by validate_move before it is played.
 """
 
 import sqlite3
@@ -9,6 +9,10 @@ import time
 
 from . import database
 from .board import check_winner, create_board, drop_piece, is_full, validate_move, winning_cells
+
+HUMAN = 1
+COMPUTER = 2
+STARTERS = {"you": HUMAN, "computer": COMPUTER}
 
 
 class Game:
@@ -54,25 +58,81 @@ def timed_choice(player, board, disc):
     return column, (time.perf_counter() - start) * 1000
 
 
+def computer_move(game, player):
+    """Let a computer player make the current move. Returns the move dictionary."""
+    column, time_ms = timed_choice(player, game.board, game.current_player)
+    error = game.play(column + 1, time_ms)
+    if error:
+        raise ValueError(f"{player.name} chose an illegal move: {error}")
+    return game.moves[-1]
+
+
+def play_game(players, starting_player=1, opening=()):
+    """Play the opening moves (columns 1-7), then let players {1: ..., 2: ...} play to the end.
+
+    Returns (game, illegal): illegal is 1 if a player chose an illegal column, which ends
+    the game without playing that move, otherwise 0.
+    """
+    game = Game(starting_player)
+    for column in opening:
+        game.play(column)
+    while not game.is_over:
+        disc = game.current_player
+        column, time_ms = timed_choice(players[disc], game.board, disc)
+        if game.play(column + 1, time_ms) is not None:
+            return game, 1
+    return game, 0
+
+
+def replay(starting_player, moves):
+    """Play stored moves (with "player" and "column_played" 0-6) again through Game.play.
+
+    Returns (game, bad_move): bad_move is None, or the first move that was played out of
+    turn or rejected by validate_move (the replay stops there).
+    """
+    game = Game(starting_player)
+    for move in moves:
+        if move["player"] != game.current_player or game.play(move["column_played"] + 1) is not None:
+            return game, move
+    return game, None
+
+
+def store_game(conn, game, player1_type, player2_type, seed, source, ai_depth=None,
+               game_id=None, with_times=True):
+    """Insert a finished game and its moves without committing. Returns the game_id.
+
+    Raises sqlite3.IntegrityError if the database rejects a move.
+    """
+    game_id = database.insert_game(
+        conn, player1_type, player2_type, game.starting_player, game.winner, len(game.moves),
+        seed, game_id=game_id or database.next_game_id(conn), source=source, ai_depth=ai_depth)
+    for move in game.moves:
+        time_ms = move["move_time_ms"] if with_times else None
+        if not database.insert_move(conn, game_id, move["move_number"], move["player"],
+                                    move["column"], move["row"], time_ms):
+            raise sqlite3.IntegrityError(f"move {move['move_number']} of game {game_id} was rejected")
+    return game_id
+
+
+def save_human_game(game, computer, db_path=database.DB_PATH):
+    """Save a finished game of a person (player 1) against a Minimax computer player (player 2).
+
+    The computer has no randomness, so the seed is stored as 0. Returns (game_id, warning).
+    """
+    return save_game(game, "Human", computer.name, 0, ai_depth=computer.depth, db_path=db_path)
+
+
 def save_game(game, player1_type, player2_type, seed, source="human", ai_depth=None,
               db_path=database.DB_PATH):
-    """Save a finished game and its moves.
+    """Save a finished game played by a person.
 
-    Returns (game_id, None) if it was saved, or (None, warning message) if the database
-    could not be opened or the save failed. It never raises, so the game keeps working.
+    Returns (game_id, None), or (None, warning message) if the database could not be
+    opened or the save failed. It never raises, so the game keeps working.
     """
     conn = None
     try:
         conn = database.create_database(db_path)
-        game_id = database.insert_game(
-            conn, player1_type, player2_type, game.starting_player, game.winner,
-            len(game.moves), seed, game_id=database.next_game_id(conn),
-            source=source, ai_depth=ai_depth)
-        for move in game.moves:
-            saved = database.insert_move(conn, game_id, move["move_number"], move["player"],
-                                         move["column"], move["row"], move["move_time_ms"])
-            if not saved:
-                raise sqlite3.IntegrityError(f"move {move['move_number']} was rejected")
+        game_id = store_game(conn, game, player1_type, player2_type, seed, source, ai_depth)
         conn.commit()
         return game_id, None
     except (sqlite3.Error, OSError) as error:

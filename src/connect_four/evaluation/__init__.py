@@ -1,6 +1,4 @@
-"""Week 4 evaluation: matches, puzzles, UCI positions, playtest, graphs and KPIs."""
+"""Evaluation of the players: matches, tournament, puzzles, UCI positions, playtest, failure cases and graphs.
 
-from ..database import PROJECT_ROOT
-
-RESULTS_DIR = PROJECT_ROOT / "results" / "week4"
-NO_DATA = "No data"
+Run it with: python -m src.connect_four.evaluation.run --config configs/<name>.json
+"""

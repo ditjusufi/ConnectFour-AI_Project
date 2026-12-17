@@ -1,23 +1,27 @@
 """MinimaxPlayer: minimax search with alpha-beta pruning at a fixed depth.
 
 The AI looks `depth` moves ahead (its own and the opponent's, in turn).
-Positions at the end of the search are rated by score_position().
+Positions at the end of the search are rated by score_position(), using every window of
+4 cells: 3 own discs and 1 empty cell score OWN_THREE_SCORE, 2 own discs and 2 empty cells
+OWN_TWO_SCORE, 3 opponent discs and 1 empty cell OPPONENT_THREE_SCORE, and every own disc in
+the centre column scores CENTER_DISC_SCORE. Columns are tried centre first (MOVE_ORDER), which
+makes the pruning faster and breaks ties towards the centre.
 """
 
 import math
 
-from .board import COLS, EMPTY, ROWS, check_winner, copy_board, drop_piece, legal_moves
+from .board import COLS, DIRECTIONS, EMPTY, ROWS, check_winner, copy_board, drop_piece, legal_moves
 
 DEFAULT_DEPTH = 4
 
 WIN_SCORE = 1_000_000
-OWN_THREE_SCORE = 5        # 3 own discs + 1 empty cell in a window of 4
-OWN_TWO_SCORE = 2          # 2 own discs + 2 empty cells
-OPPONENT_THREE_SCORE = -4  # 3 opponent discs + 1 empty cell
-CENTER_DISC_SCORE = 3      # each own disc in the centre column
+OWN_THREE_SCORE = 5
+OWN_TWO_SCORE = 2
+OPPONENT_THREE_SCORE = -4
+CENTER_DISC_SCORE = 3
 
 CENTER_COLUMN = COLS // 2
-MOVE_ORDER = [3, 2, 4, 1, 5, 0, 6]  # centre first: faster pruning and a predictable tie-break
+MOVE_ORDER = [3, 2, 4, 1, 5, 0, 6]
 
 
 def all_windows():
@@ -25,7 +29,7 @@ def all_windows():
     windows = []
     for row in range(ROWS):
         for col in range(COLS):
-            for d_row, d_col in [(0, 1), (1, 0), (1, 1), (1, -1)]:
+            for d_row, d_col in DIRECTIONS:
                 end_row, end_col = row + 3 * d_row, col + 3 * d_col
                 if 0 <= end_row < ROWS and 0 <= end_col < COLS:
                     windows.append([(row + i * d_row, col + i * d_col) for i in range(4)])
@@ -93,7 +97,7 @@ def minimax(board, depth, alpha, beta, maximizing, player):
             best = min(best, value)
             beta = min(beta, best)
         if alpha >= beta:
-            break  # the other player will never allow this line, so stop searching it
+            break
     return best
 
 
@@ -108,6 +112,7 @@ class MinimaxPlayer:
         self.depth = depth
 
     def choose_move(self, board, player):
+        """Return the column (0-6) with the best minimax score for `player`."""
         moves = ordered_moves(board)
         if not moves:
             raise ValueError("No legal moves: the board is full.")
@@ -117,7 +122,7 @@ class MinimaxPlayer:
             child = copy_board(board)
             drop_piece(child, col, player)
             score = minimax(child, self.depth - 1, alpha, beta, False, player)
-            if score > best_score:  # strictly better, so ties keep the more central column
+            if score > best_score:
                 best_col, best_score = col, score
             alpha = max(alpha, best_score)
         return best_col

@@ -1,0 +1,5 @@
+model,positions,threshold,accuracy,macro_precision,macro_recall,macro_f1,precision_win,recall_win,f1_win,support_win,precision_loss,recall_loss,f1_loss,support_loss,precision_draw,recall_draw,f1_draw,support_draw,avg_ms_per_position
+Minimax d4,3000,50,0.147,0.3668,0.3595,0.1094,1.0,0.0785,0.1455,1975,0.0,0.0,0.0,739,0.1005,1.0,0.1827,286,14.58
+Always win (baseline),3000,50,0.6583,0.2194,0.3333,0.2647,0.6583,1.0,0.794,1975,0.0,0.0,0.0,739,0.0,0.0,0.0,286,0.0
+RulePlayer,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable
+RandomPlayer,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable,not applicable

@@ -1,0 +1,12 @@
+kpi,target,measured,status,evidence_file
+All unit tests pass,0 failed,"198 passed, 0 failed, 1 skipped",MET,tests/test_log.csv
+Illegal AI moves,= 0,0 in 1600 games,MET,"results/final/*/match_results.csv, tournament_pairs.csv"
+Minimax d4 win rate vs RandomPlayer,>= 99%,100%,MET,results/final/baseline_eval/match_results.csv
+Minimax d4 win rate vs RulePlayer,>= 80%,100%,MET,results/final/baseline_eval/match_results.csv
+"Median move time, easy (depth 2)",< 1000 ms,1.128 ms,MET,results/final/depth_experiment/move_times.csv
+"Median move time, medium (depth 4)",< 1000 ms,11.144 ms,MET,results/final/depth_experiment/move_times.csv
+"Median move time, hard (depth 6)",< 1000 ms,94.638 ms,MET,results/final/depth_experiment/move_times.csv
+"Slowest move, easy (depth 2)",reported (no limit),7.484 ms,MET,results/final/depth_experiment/move_times.csv
+"Slowest move, medium (depth 4)",reported (no limit),132.318 ms,MET,results/final/depth_experiment/move_times.csv
+"Slowest move, hard (depth 6)",reported (no limit),3589.9 ms,MET,results/final/depth_experiment/move_times.csv
+Player score (playtest average),>= 4 / 5,4.56 / 5,MET,"data/playtest.csv, results/final/baseline_eval/playtest_summary.csv"

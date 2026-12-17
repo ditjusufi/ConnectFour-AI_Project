@@ -1,0 +1,11 @@
+{
+  "name": "baseline_eval",
+  "description": "The depth-4 AI against RandomPlayer and RulePlayer, the tactical puzzles, the UCI positions and the playtest.",
+  "database": "data/connect_four.db",
+  "out": "results/baseline_eval",
+  "stages": ["matches", "puzzles", "uci", "playtest", "graphs"],
+  "methods": ["Minimax d4", "RulePlayer", "RandomPlayer"],
+  "matches": {"opponents": {"RandomPlayer": 10000, "RulePlayer": 20000}, "games_per_starter": 100, "include_baseline": true},
+  "puzzles": {"file": "data/puzzles.json", "tries": 100, "seed": 1000},
+  "uci": {"sample_file": "data/uci_sample_ids.csv", "threshold": 50}
+}
